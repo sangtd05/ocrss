@@ -891,7 +891,8 @@ async function loadSettings() {
     const s = await api.settings.get()
     settings.value = { ...defaultSettings, ...s }
     if (!['system', 'light', 'sepia', 'night'].includes(settings.value.theme_name)) settings.value.theme_name = 'system'
-    document.documentElement.style.colorScheme = ['night'].includes(settings.value.theme_name) ? 'dark' : 'light'
+    const darkTheme = settings.value.theme_name === 'night' || (settings.value.theme_name === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+    document.documentElement.style.colorScheme = darkTheme ? 'dark' : 'light'
   } catch (e) {
     showError(e)
   }
@@ -1626,6 +1627,7 @@ onBeforeUnmount(() => {
 .rss-app {
   --bg: #ffffff;
   --panel: #f7f8fa;
+  --sidebar-bg: var(--panel);
   --panel-2: #eef1f5;
   --border: #e2e6ec;
   --text: #1b1f24;
@@ -1648,20 +1650,21 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .rss-app.theme-night {
-  --bg: #17191d;
-  --panel: #1d2025;
-  --panel-2: #252a32;
-  --border: #2e343d;
-  --text: #e9ecf0;
-  --muted: #9aa3af;
-  --accent: #7aa7ff;
-  --accent-soft: #1f2d47;
-  --on-accent: #0b1220;
-  --hover: #272d36;
-  --danger: #ff7b7b;
-  --warning: #f0b35b;
-  --star: #f0b35b;
-  --shadow: rgba(0, 0, 0, 0.45);
+  --bg: #17181b;
+  --panel: #22252a;
+  --panel-2: #2c3037;
+  --sidebar-bg: #303235;
+  --border: #3b414b;
+  --text: #eef1f5;
+  --muted: #a7afba;
+  --accent: #87a7ff;
+  --accent-soft: #2b3244;
+  --on-accent: #16181d;
+  --hover: #2e3543;
+  --danger: #ff6b6b;
+  --warning: #ffd43b;
+  --star: #ffd43b;
+  --shadow: rgba(0, 0, 0, 0.55);
 }
 .rss-app.theme-sepia {
   --bg: #fbf5e7;
@@ -1706,7 +1709,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--panel);
+  background: var(--sidebar-bg, var(--panel));
   border-right: 1px solid var(--border);
 }
 .rss-sidebar-head { display: flex; align-items: center; padding: 14px 12px 8px; }
