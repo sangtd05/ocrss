@@ -1959,4 +1959,7 @@ onBeforeUnmount(() => {
 .rss-app .rss-nav { padding: 0 10px 6px; gap: 2px; }
 .rss-app .rss-tree { padding: 4px 10px; }
 .rss-app .list-title-row { padding-top: 2px; }
+
+.rss-app, .rss-app * { scrollbar-width: none; -ms-overflow-style: none; }
+.rss-app *::-webkit-scrollbar { width: 0; height: 0; display: none; }
 </style>
