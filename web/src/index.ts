@@ -8,16 +8,19 @@ import { urlJoin } from '@opencloud-eu/web-client'
 import { computed } from 'vue'
 import { RouteRecordRaw } from 'vue-router'
 import App from './App.vue'
+import rssIcon from './assets/rss-icon.svg?url'
 
 const appId = 'rss'
+const APP_ICON = { src: rssIcon }
+const APP_COLOR = '#C2410C'
 
 export default defineWebApplication({
   setup() {
     const appInfo = {
       id: appId,
       name: 'RSS',
-      icon: 'rss',
-      color: 'var(--oc-role-secondary)'
+      icon: APP_ICON,
+      color: APP_COLOR
     }
     const routes: RouteRecordRaw[] = [
       {
