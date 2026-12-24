@@ -214,7 +214,6 @@
           </div>
           <article v-else class="reader-article" :class="'view-' + settings.item_view_mode">
             <header class="reader-head">
-              <button class="icon-btn" title="Close article" @click="closeReader"><X :size="18" /></button>
               <h1 class="reader-title">
                 <a v-if="safeLink(selected.link)" :href="safeLink(selected.link)" target="_blank" rel="noopener noreferrer">{{ selected.title || '(untitled)' }}</a>
                 <span v-else>{{ selected.title || '(untitled)' }}</span>
@@ -433,7 +432,7 @@
 
         <template v-else-if="dialogKind === 'plan'">
           <div v-if="planLoading" class="dialog-loading"><Loader2 :size="20" class="spinning" /> Loading refresh plan…</div>
-          <div v-else-if="refreshPlan">
+          <div v-else-if="refreshPlan" class="plan-body">
             <p class="plan-summary">
               Auto refresh:
               <strong>{{ refreshPlan.auto_refresh ? `on, minimum ${refreshPlan.refresh_rate} minutes` : 'off' }}</strong>.
@@ -1929,6 +1928,7 @@ onBeforeUnmount(() => {
 .dialog-box { background: var(--bg); color: var(--text); border-radius: 14px; width: min(460px, 100%); max-height: 90vh; padding: 18px 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
 .dialog-box.wide { width: min(620px, 100%); }
 .dialog-box.plan { width: min(860px, 100%); height: min(760px, 88vh); max-height: 88vh; }
+.dialog-box.plan .plan-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .dialog-box.plan .plan-list { flex: 1; min-height: 0; max-height: none; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; }
 .dialog-head h2 { margin: 0; font-size: 17px; }
