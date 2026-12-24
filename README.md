@@ -45,7 +45,7 @@ Each OpenCloud user gets isolated data and settings in the same MySQL database u
 - Three columns: subscriptions, article list, reader
 - Article list width is resizable by dragging the divider; saved to `item_list_width` (double-click divider resets to 380px)
 - Selecting a feed or folder opens the Unread view by default
-- Themes: system, light, sepia, night
+- Themes: system, light, sepia, night (night uses the Calino default dark palette)
 
 ## Environment
 

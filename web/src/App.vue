@@ -1634,6 +1634,7 @@ onBeforeUnmount(() => {
   --muted: #66707c;
   --accent: #0b5fff;
   --accent-soft: #e7f0ff;
+  --accent-soft-text: var(--accent);
   --on-accent: #ffffff;
   --hover: #eef2f7;
   --danger: #c62828;
@@ -1650,20 +1651,21 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .rss-app.theme-night {
-  --bg: #17181b;
-  --panel: #22252a;
-  --panel-2: #2c3037;
-  --sidebar-bg: #303235;
-  --border: #3b414b;
-  --text: #eef1f5;
-  --muted: #a7afba;
-  --accent: #87a7ff;
-  --accent-soft: #2b3244;
-  --on-accent: #16181d;
-  --hover: #2e3543;
-  --danger: #ff6b6b;
-  --warning: #ffd43b;
-  --star: #ffd43b;
+  --bg: #1f1e1d;
+  --panel: #262523;
+  --panel-2: #2c2b28;
+  --sidebar-bg: #262523;
+  --border: #3a3833;
+  --text: #d1cfc5;
+  --muted: #9c9a92;
+  --accent: #1a8fe3;
+  --accent-soft: #16283a;
+  --accent-soft-text: #79c0f2;
+  --on-accent: #141413;
+  --hover: #2c2b28;
+  --danger: #fc9d92;
+  --warning: #e4b572;
+  --star: #e4b572;
   --shadow: rgba(0, 0, 0, 0.55);
 }
 .rss-app.theme-sepia {
@@ -1684,20 +1686,22 @@ onBeforeUnmount(() => {
 }
 @media (prefers-color-scheme: dark) {
   .rss-app.theme-system {
-    --bg: #17191d;
-    --panel: #1d2025;
-    --panel-2: #252a32;
-    --border: #2e343d;
-    --text: #e9ecf0;
-    --muted: #9aa3af;
-    --accent: #7aa7ff;
-    --accent-soft: #1f2d47;
-    --on-accent: #0b1220;
-    --hover: #272d36;
-    --danger: #ff7b7b;
-    --warning: #f0b35b;
-    --star: #f0b35b;
-    --shadow: rgba(0, 0, 0, 0.45);
+    --bg: #1f1e1d;
+    --panel: #262523;
+    --panel-2: #2c2b28;
+    --sidebar-bg: #262523;
+    --border: #3a3833;
+    --text: #d1cfc5;
+    --muted: #9c9a92;
+    --accent: #1a8fe3;
+    --accent-soft: #16283a;
+    --accent-soft-text: #79c0f2;
+    --on-accent: #141413;
+    --hover: #2c2b28;
+    --danger: #fc9d92;
+    --warning: #e4b572;
+    --star: #e4b572;
+    --shadow: rgba(0, 0, 0, 0.55);
   }
 }
 .rss-app button, .rss-app input, .rss-app select { font: inherit; color: inherit; }
@@ -1726,7 +1730,7 @@ onBeforeUnmount(() => {
 .rss-nav { padding: 0 8px 4px; display: flex; flex-direction: column; gap: 1px; }
 .nav-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; border: 0; background: transparent; width: 100%; text-align: left; min-height: 32px; color: var(--text); position: relative; cursor: pointer; }
 .nav-row:hover { background: var(--hover); }
-.nav-row.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav-row.active { background: var(--accent-soft); color: var(--accent-soft-text); font-weight: 600; }
 .nav-ico { width: 20px; display: inline-grid; place-items: center; opacity: 0.85; flex-shrink: 0; }
 .nav-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .count-pill { font-size: 11px; background: color-mix(in srgb, var(--text) 9%, transparent); border-radius: 999px; padding: 1px 7px; font-weight: 600; min-width: 18px; text-align: center; flex-shrink: 0; }
@@ -1772,7 +1776,7 @@ onBeforeUnmount(() => {
 .ghost-btn { border: 1px solid var(--border); background: var(--bg); border-radius: 8px; padding: 6px 10px; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .ghost-btn:hover:not(:disabled) { background: var(--hover); }
 .ghost-btn.small { padding: 4px 8px; font-size: 12px; }
-.ghost-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.ghost-btn.active { color: var(--accent-soft-text); border-color: var(--accent); background: var(--accent-soft); }
 .primary-btn { border: 0; background: var(--accent); color: var(--on-accent); border-radius: 8px; padding: 8px 13px; font-weight: 600; font-size: 13px; }
 .search-box { position: relative; margin-left: auto; flex: 1; min-width: 130px; max-width: none; }
 .search-ico { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
