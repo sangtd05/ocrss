@@ -1,6 +1,6 @@
 .git
 .env
 data
-ocrss
+/ocrss
 web/node_modules
 web/dist
