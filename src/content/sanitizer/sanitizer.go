@@ -135,7 +135,7 @@ func sanitizeAttributes(baseURL string, node *html.Node) []string {
 			continue
 		}
 
-		if (tagName == "img" || tagName == "source") && key == "srcset" {
+		if (tagName == "img" || tagName == "source") && (key == "srcset" || key == "data-srcset") {
 			value = sanitizeSrcsetAttr(baseURL, value)
 		}
 
@@ -146,7 +146,7 @@ func sanitizeAttributes(baseURL string, node *html.Node) []string {
 				} else {
 					continue
 				}
-			} else if tagName == "img" && key == "src" && isValidDataAttribute(attribute.Val) {
+			} else if tagName == "img" && isImgSourceAttribute(key) && isValidDataAttribute(attribute.Val) {
 				value = attribute.Val
 			} else {
 				value = htmlutil.AbsoluteUrl(value, baseURL)
@@ -230,9 +230,18 @@ func isValidAttribute(tagName, attributeName string) bool {
 	return false
 }
 
+func isImgSourceAttribute(attribute string) bool {
+	switch attribute {
+	case "src", "data-src", "data-original", "data-lazy-src", "data-url":
+		return true
+	default:
+		return false
+	}
+}
+
 func isExternalResourceAttribute(attribute string) bool {
 	switch attribute {
-	case "src", "href", "poster", "cite":
+	case "src", "href", "poster", "cite", "data-src", "data-original", "data-lazy-src", "data-url":
 		return true
 	default:
 		return false
@@ -243,7 +252,7 @@ func hasRequiredAttributes(tagName string, attributes []string) bool {
 	elements := make(map[string][]string)
 	elements["a"] = []string{"href"}
 	elements["iframe"] = []string{"src"}
-	elements["img"] = []string{"src"}
+	elements["img"] = []string{"src", "data-src", "data-original", "data-lazy-src", "data-url"}
 	elements["source"] = []string{"src", "srcset"}
 
 	for element, attrs := range elements {

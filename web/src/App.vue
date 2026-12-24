@@ -277,7 +277,7 @@
     </main>
 
     <div v-if="dialogKind" class="dialog-backdrop" @click.self="closeDialog">
-      <div class="dialog-box" :class="{ wide: dialogKind === 'settings' || dialogKind === 'plan' || dialogKind === 'shortcuts' }" role="dialog" aria-modal="true">
+      <div class="dialog-box" :class="{ wide: dialogKind === 'settings' || dialogKind === 'plan' || dialogKind === 'shortcuts', plan: dialogKind === 'plan' }" role="dialog" aria-modal="true">
         <div class="dialog-head">
           <h2>{{ dialogTitle }}</h2>
           <button class="icon-btn" @click="closeDialog"><X :size="17" /></button>
@@ -1928,6 +1928,8 @@ onBeforeUnmount(() => {
 .dialog-backdrop { position: fixed; inset: 0; background: rgba(10, 15, 25, 0.44); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
 .dialog-box { background: var(--bg); color: var(--text); border-radius: 14px; width: min(460px, 100%); max-height: 90vh; padding: 18px 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
 .dialog-box.wide { width: min(620px, 100%); }
+.dialog-box.plan { width: min(860px, 100%); height: min(760px, 88vh); max-height: 88vh; }
+.dialog-box.plan .plan-list { flex: 1; min-height: 0; max-height: none; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; }
 .dialog-head h2 { margin: 0; font-size: 17px; }
 .field-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 3px; display: block; }
@@ -1957,14 +1959,14 @@ onBeforeUnmount(() => {
 .check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-top: 2px; }
 .check-row input { accent-color: var(--accent); }
 .settings-actions-row { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 4px; }
-.plan-summary { font-size: 12px; color: var(--muted); margin: 2px 0 8px; line-height: 1.5; }
+.plan-summary { font-size: 13px; color: var(--muted); margin: 2px 0 8px; line-height: 1.5; }
 .plan-summary strong { color: var(--text); }
 .plan-list { overflow-y: auto; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; max-height: 360px; }
-.plan-row { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.plan-row { padding: 10px 12px; border-bottom: 1px solid var(--border); }
 .plan-row:last-child { border-bottom: 0; }
-.plan-title { font-size: 13px; font-weight: 600; }
-.plan-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.empty-plan { padding: 16px; text-align: center; color: var(--muted); font-size: 12px; }
+.plan-title { font-size: 14px; font-weight: 600; }
+.plan-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.empty-plan { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
 .shortcuts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 16px; overflow-y: auto; padding: 4px 2px; }
 .shortcut-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .shortcut-row kbd { background: var(--panel); border: 1px solid var(--border); border-radius: 5px; padding: 2px 7px; font-family: ui-monospace, monospace; font-size: 11px; min-width: 42px; text-align: center; color: var(--text); }
