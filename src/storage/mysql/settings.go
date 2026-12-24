@@ -1,0 +1,142 @@
+package mysql
+
+import (
+	"encoding/json"
+	"log"
+
+	"github.com/sangtd05/ocrss/src/storage/model"
+)
+
+func (s *MySQLStorage) GetSettings() model.Settings {
+	result := model.SettingsDefault()
+	rows, err := s.db.Query("select `key`, val from settings")
+	if err != nil {
+		log.Print(err)
+		return result
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var key string
+		var val []byte
+		rows.Scan(&key, &val)
+
+		switch key {
+		case "filter":
+			json.Unmarshal(val, &result.Filter)
+		case "feed":
+			json.Unmarshal(val, &result.Feed)
+		case "feed_list_width":
+			json.Unmarshal(val, &result.FeedListWidth)
+		case "item_list_width":
+			json.Unmarshal(val, &result.ItemListWidth)
+		case "sort_newest_first":
+			json.Unmarshal(val, &result.SortNewestFirst)
+		case "theme_name":
+			json.Unmarshal(val, &result.ThemeName)
+		case "theme_font":
+			json.Unmarshal(val, &result.ThemeFont)
+		case "theme_size":
+			json.Unmarshal(val, &result.ThemeSize)
+		case "refresh_rate":
+			json.Unmarshal(val, &result.RefreshRate)
+		case "language":
+			json.Unmarshal(val, &result.Language)
+		case "layout":
+			json.Unmarshal(val, &result.Layout)
+		case "items_keep_size":
+			json.Unmarshal(val, &result.ItemsKeepSize)
+		case "items_keep_days":
+			json.Unmarshal(val, &result.ItemsKeepDays)
+		case "item_view_mode":
+			json.Unmarshal(val, &result.ItemViewMode)
+		case "unread_hide_empty":
+			json.Unmarshal(val, &result.UnreadHideEmpty)
+		}
+	}
+	if result.Filter == "unread_all" {
+		result.Filter = "unread"
+	}
+	return result
+}
+
+func (s *MySQLStorage) UpdateSettings(params model.UpdateSettingsParams) bool {
+	tx, err := s.db.Begin()
+	if err != nil {
+		log.Print(err)
+		return false
+	}
+	defer tx.Rollback()
+
+	update := func(key string, val any) error {
+		valEncoded, err := json.Marshal(val)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec("insert into settings (`key`, val) values (?, ?) on duplicate key update val = VALUES(val)",
+			key,
+			valEncoded,
+		)
+		return err
+	}
+
+	var errs []error
+	if params.Filter != nil {
+		errs = append(errs, update("filter", *params.Filter))
+	}
+	if params.Feed != nil {
+		errs = append(errs, update("feed", *params.Feed))
+	}
+	if params.FeedListWidth != nil {
+		errs = append(errs, update("feed_list_width", *params.FeedListWidth))
+	}
+	if params.ItemListWidth != nil {
+		errs = append(errs, update("item_list_width", *params.ItemListWidth))
+	}
+	if params.SortNewestFirst != nil {
+		errs = append(errs, update("sort_newest_first", *params.SortNewestFirst))
+	}
+	if params.ThemeName != nil {
+		errs = append(errs, update("theme_name", *params.ThemeName))
+	}
+	if params.ThemeFont != nil {
+		errs = append(errs, update("theme_font", *params.ThemeFont))
+	}
+	if params.ThemeSize != nil {
+		errs = append(errs, update("theme_size", *params.ThemeSize))
+	}
+	if params.RefreshRate != nil {
+		errs = append(errs, update("refresh_rate", *params.RefreshRate))
+	}
+	if params.Language != nil {
+		errs = append(errs, update("language", *params.Language))
+	}
+	if params.Layout != nil {
+		errs = append(errs, update("layout", *params.Layout))
+	}
+	if params.ItemsKeepSize != nil {
+		errs = append(errs, update("items_keep_size", *params.ItemsKeepSize))
+	}
+	if params.ItemsKeepDays != nil {
+		errs = append(errs, update("items_keep_days", *params.ItemsKeepDays))
+	}
+	if params.ItemViewMode != nil {
+		errs = append(errs, update("item_view_mode", *params.ItemViewMode))
+	}
+	if params.UnreadHideEmpty != nil {
+		errs = append(errs, update("unread_hide_empty", *params.UnreadHideEmpty))
+	}
+
+	for _, err := range errs {
+		if err != nil {
+			log.Print(err)
+			return false
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		log.Print(err)
+		return false
+	}
+	return true
+}

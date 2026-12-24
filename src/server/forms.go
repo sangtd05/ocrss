@@ -1,0 +1,23 @@
+package server
+
+import "github.com/sangtd05/ocrss/src/storage/model"
+
+type ItemUpdateForm struct {
+	Status *model.ItemStatus `json:"status,omitempty"`
+}
+
+type FolderCreateForm struct {
+	Title string `json:"title"`
+}
+
+type FolderUpdateForm struct {
+	Title      *string `json:"title,omitempty"`
+	IsExpanded *bool   `json:"is_expanded,omitempty"`
+	Position   *int    `json:"position,omitempty"`
+}
+
+type FeedCreateForm struct {
+	Url      string `json:"url"`
+	Title    string `json:"title,omitempty"`
+	FolderID *int64 `json:"folder_id,omitempty"`
+}

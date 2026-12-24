@@ -1,0 +1,6 @@
+.git
+.env
+data
+ocrss
+web/node_modules
+web/dist
