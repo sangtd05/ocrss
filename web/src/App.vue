@@ -698,9 +698,71 @@ let renderSeq = 0
 const proxiedImages = new Map<string, string>()
 const pendingImages = new Map<string, Promise<string>>()
 
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&#x0*27;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+}
+
+function isTinyDataImage(src: string): boolean {
+  return /^data:/i.test(src) && src.length < 2048
+}
+
+function usableImageSrc(raw: string): string {
+  const src = decodeHtmlEntities(raw || '').trim()
+  if (!src || src === '#' || /^(javascript|about|mailto):/i.test(src)) return ''
+  if (isTinyDataImage(src)) return ''
+  return src
+}
+
+function imageAttrs(tag: string): Record<string, string> {
+  const attrs: Record<string, string> = {}
+  const re = /([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g
+  let match: RegExpExecArray | null
+  while ((match = re.exec(tag))) {
+    attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? ''
+  }
+  return attrs
+}
+
+function pickImageSrc(attrs: Record<string, string>): string {
+  const width = Number.parseInt(attrs.width || '', 10)
+  const height = Number.parseInt(attrs.height || '', 10)
+  if ((Number.isFinite(width) && width > 0 && width <= 2) || (Number.isFinite(height) && height > 0 && height <= 2)) return ''
+  for (const key of ['data-src', 'data-original', 'data-lazy-src', 'data-url', 'src']) {
+    const src = usableImageSrc(attrs[key] || '')
+    if (src) return src
+  }
+  const srcset = attrs.srcset || attrs['data-srcset'] || ''
+  if (srcset) {
+    const entries = srcset.split(',').map((part) => part.trim()).filter(Boolean)
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const src = usableImageSrc(entries[i].split(/\s+/)[0] || '')
+      if (src) return src
+    }
+  }
+  return ''
+}
+
+function firstContentImage(html: string): string {
+  if (!html) return ''
+  const tags = html.match(/<img\b[^>]*>/gi) || []
+  for (const tag of tags) {
+    const src = pickImageSrc(imageAttrs(tag))
+    if (src) return src
+  }
+  return ''
+}
+
 function imageProxyUrl(src: string, base?: string): Promise<string> {
   if (!src) return Promise.resolve('')
-  if (src.startsWith('data:') || src.startsWith('blob:')) return Promise.resolve(src)
+  src = decodeHtmlEntities(src).trim()
+  if (src.startsWith('data:') || src.startsWith('blob:')) return Promise.resolve(isTinyDataImage(src) ? '' : src)
   let resolved = src
   try {
     resolved = new URL(src, base || window.location.href).href
@@ -729,12 +791,18 @@ async function rewriteContentImages(html: string, base?: string): Promise<string
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
   const imgs = Array.from(doc.body.querySelectorAll('img'))
   await Promise.all(imgs.map(async (img) => {
-    const src = img.getAttribute('src') || ''
-    if (!src) return
+    const attrs: Record<string, string> = {}
+    for (const attr of Array.from(img.attributes)) attrs[attr.name.toLowerCase()] = attr.value
+    const src = pickImageSrc(attrs)
+    if (!src) {
+      img.remove()
+      return
+    }
     const proxied = await imageProxyUrl(src, base)
     if (proxied) {
       img.setAttribute('src', proxied)
       img.removeAttribute('srcset')
+      img.removeAttribute('data-srcset')
     } else {
       img.remove()
     }
@@ -754,21 +822,27 @@ watch([selected, readingFull, selectedContent, fullContent], () => {
 
 const itemThumbs = ref<Record<number, string>>({})
 function firstImageSrc(item: Item): string {
-  const matched = (item.content || '').match(/<img[^>]+src=["']([^"']+)["']/i)
-  if (matched && matched[1]) return matched[1]
-  for (const media of item.media_links || []) {
-    if (media.type === 'image' && media.url) return media.url
+  const fromContent = firstContentImage(item.content || '')
+  if (fromContent) return fromContent
+  const links = item.media_links || []
+  for (const type of ['image', 'thumb']) {
+    for (const media of links) {
+      if (media.type === type && media.url) {
+        const src = usableImageSrc(media.url)
+        if (src) return src
+      }
+    }
   }
   return ''
 }
 function loadItemThumbs() {
   const seen = new Set<number>()
-  for (const item of items.value.slice(0, 40)) {
+  for (const item of items.value) {
     seen.add(item.id)
     if (itemThumbs.value[item.id]) continue
     const src = firstImageSrc(item)
     if (!src) continue
-    const base = feedById(item.feed_id)?.link || item.link
+    const base = item.link || feedById(item.feed_id)?.link || undefined
     void imageProxyUrl(src, base).then((url) => {
       if (url) itemThumbs.value = { ...itemThumbs.value, [item.id]: url }
     })
