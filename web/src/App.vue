@@ -369,7 +369,7 @@
               </label>
               <label class="field-block">Reader font
                 <select v-model="settingsForm.theme_font" class="text-input">
-                  <option value="">Default</option>
+                  <option value="">Default (Fira Sans)</option>
                   <option value="serif">Serif</option>
                   <option value="monospace">Monospace</option>
                 </select>
@@ -629,8 +629,8 @@ const themeClass = computed(() => `theme-${settings.value.theme_name}`)
 const appStyle = computed(() => ({
   '--sidebar-width': `${settings.value.feed_list_width}px`,
   '--list-width': `${settings.value.item_list_width}px`,
-  '--reader-font': settings.value.theme_font === 'serif' ? 'Georgia, "Times New Roman", serif' : settings.value.theme_font === 'monospace' ? 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' : 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-  '--reader-size': `${15 * settings.value.theme_size}px`
+  '--reader-font': settings.value.theme_font === 'serif' ? '"Newsreader", Georgia, "Times New Roman", serif' : settings.value.theme_font === 'monospace' ? 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' : '"Fira Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  '--reader-size': `${17 * settings.value.theme_size}px`
 }))
 const totalUnread = computed(() => Object.values(stats.value).reduce((n, s) => n + (s.unread || 0), 0))
 const totalStarred = computed(() => Object.values(stats.value).reduce((n, s) => n + (s.starred || 0), 0))
@@ -1625,29 +1625,31 @@ onBeforeUnmount(() => {
 
 <style>
 .rss-app {
-  --bg: #ffffff;
-  --panel: #f7f8fa;
-  --sidebar-bg: var(--panel);
-  --panel-2: #eef1f5;
-  --border: #e2e6ec;
-  --text: #1b1f24;
-  --muted: #66707c;
-  --accent: #0b5fff;
-  --accent-soft: #e7f0ff;
-  --accent-soft-text: var(--accent);
+  --bg: #faf9f5;
+  --panel: #ffffff;
+  --sidebar-bg: #f3f1ea;
+  --panel-2: #f3f1ea;
+  --border: #e6e2d7;
+  --text: #141413;
+  --muted: #5e5d59;
+  --accent: #d97757;
+  --accent-soft: #f7e6de;
+  --accent-soft-text: #ac4f31;
   --on-accent: #ffffff;
-  --hover: #eef2f7;
-  --danger: #c62828;
-  --warning: #b45309;
-  --star: #c27a00;
-  --shadow: rgba(15, 23, 42, 0.16);
+  --hover: #f3f1ea;
+  --danger: #b32322;
+  --warning: #855907;
+  --star: #b2790f;
+  --shadow: rgba(0, 0, 0, 0.12);
+  --font-display: 'Alfa Slab One', Georgia, 'Times New Roman', serif;
   display: flex;
   height: 100%;
   min-height: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 14px;
+  font-family: 'Fira Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
   overflow: hidden;
 }
 .rss-app.theme-night {
@@ -1905,4 +1907,56 @@ onBeforeUnmount(() => {
   .settings-grid.two { grid-template-columns: 1fr; }
   .shortcuts-grid { grid-template-columns: 1fr; }
 }
+
+.rss-app .rss-brand-title { font-family: var(--font-display); font-weight: 400; font-size: 21px; line-height: 1.15; letter-spacing: 0; }
+.rss-app .rss-section-head { font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; padding: 4px 12px 6px 14px; }
+.rss-app .add-feed-btn { font-size: 14px; font-weight: 600; padding: 9px 11px; border-radius: 9px; }
+.rss-app .nav-row { font-size: 14.5px; padding: 8px 9px; min-height: 34px; gap: 9px; border-radius: 9px; }
+.rss-app .nav-row.active { font-weight: 600; }
+.rss-app .folder-name { font-size: 14.5px; font-weight: 600; }
+.rss-app .feed-name { font-size: 14.5px; }
+.rss-app .count-pill { font-size: 12px; padding: 1px 7px; font-weight: 600; }
+.rss-app .empty-tree { font-size: 13.5px; line-height: 1.6; }
+.rss-app .list-title { font-family: var(--font-display); font-weight: 400; font-size: 29px; line-height: 1.2; letter-spacing: 0; color: var(--text); }
+.rss-app .subtle-count { font-size: 13.5px; }
+.rss-app .segmented button { font-size: 13px; padding: 4px 11px; }
+.rss-app .ghost-btn { font-size: 13.5px; padding: 7px 11px; border-radius: 9px; }
+.rss-app .primary-btn { font-size: 14px; padding: 8px 14px; border-radius: 9px; font-weight: 600; }
+.rss-app .search-box input { font-size: 14px; padding: 8px 10px 8px 31px; border-radius: 9px; }
+.rss-app .search-box svg { width: 16px; height: 16px; }
+.rss-app .item-row-title { font-size: 15.5px; line-height: 1.4; }
+.rss-app .item-row.unread .item-row-title { font-weight: 600; }
+.rss-app .item-row-snippet { font-size: 13px; line-height: 1.5; opacity: 0.9; }
+.rss-app .item-row-meta { font-size: 12px; margin-top: 6px; }
+.rss-app .error-banner { font-size: 13.5px; padding: 8px 10px; }
+.rss-app .list-state { font-size: 14.5px; line-height: 1.6; }
+.rss-app .load-more { font-size: 13.5px; padding: 10px; border-radius: 9px; }
+.rss-app .reader-title { font-family: var(--font-display); font-weight: 400; font-size: 25px; line-height: 1.3; letter-spacing: 0; color: var(--text); }
+.rss-app .reader-empty, .rss-app .reader-empty h2 { color: var(--text); }
+.rss-app .reader-empty p { color: var(--muted); }
+.rss-app .reader-content { color: var(--text); }
+.rss-app .dialog-head h2 { color: var(--text); }
+.rss-app .field-label, .rss-app .settings-group-title { color: var(--muted); }
+.rss-app .reader-toolbar { font-size: 13px; padding: 10px 22px; }
+.rss-app .reader-feed { font-size: 13.5px; }
+.rss-app .open-original { font-size: 13px; }
+.rss-app .reader-content { font-size: var(--reader-size, 17px); line-height: 1.72; max-width: 860px; padding: 26px 28px 64px; }
+.rss-app .reader-content p { margin: 0 0 1.1em; }
+.rss-app .reader-content h1, .rss-app .reader-content h2, .rss-app .reader-content h3 { font-family: var(--font-display); font-weight: 400; line-height: 1.3; }
+.rss-app .reader-toolbar .ghost-btn, .rss-app .reader-toolbar .primary-btn { font-size: 13px; }
+.rss-app .reader-error { font-size: 13.5px; }
+.rss-app .reader-loading { font-size: 14px; }
+.rss-app .dialog-head h2 { font-size: 20px; font-weight: 600; }
+.rss-app .field-label { font-size: 13px; font-weight: 600; }
+.rss-app .text-input { font-size: 14px; padding: 8px 10px; border-radius: 9px; }
+.rss-app .settings-group-title { font-size: 12px; font-weight: 800; letter-spacing: 0.07em; }
+.rss-app .settings-group-title { margin-top: 10px; padding-bottom: 5px; }
+.rss-app .field-block { font-size: 13px; gap: 4px; }
+.rss-app .field-hint { font-size: 12px; line-height: 1.5; }
+.rss-app .check-row { font-size: 13px; }
+.rss-app .settings-grid { gap: 12px; }
+.rss-app .rss-sidebar { width: var(--sidebar-width, 310px); flex-basis: var(--sidebar-width, 310px); }
+.rss-app .rss-nav { padding: 0 10px 6px; gap: 2px; }
+.rss-app .rss-tree { padding: 4px 10px; }
+.rss-app .list-title-row { padding-top: 2px; }
 </style>

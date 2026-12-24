@@ -19,5 +19,9 @@
     "vue-router": "^5.0.0",
     "vue-tsc": "^3.0.0",
     "vue3-gettext": "^4.0.0"
+  },
+  "dependencies": {
+    "@fontsource/alfa-slab-one": "^5.3.1",
+    "@fontsource/fira-sans": "^5.3.1"
   }
 }

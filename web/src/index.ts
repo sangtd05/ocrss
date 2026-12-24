@@ -1,3 +1,8 @@
+import '@fontsource/fira-sans/400.css'
+import '@fontsource/fira-sans/400-italic.css'
+import '@fontsource/fira-sans/600.css'
+import '@fontsource/fira-sans/800.css'
+import '@fontsource/alfa-slab-one/400.css'
 import { defineWebApplication, Extension, AppMenuItemExtension } from '@opencloud-eu/web-pkg'
 import { urlJoin } from '@opencloud-eu/web-client'
 import { computed } from 'vue'
