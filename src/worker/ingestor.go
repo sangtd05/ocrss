@@ -52,7 +52,7 @@ func (w *Worker) AddFeed(ctx context.Context, store storage.Storage, link server
 		store.CreateItems(items)
 	}
 	if feed.Icon == nil {
-		w.FindFeedFavicon(*feed)
+		w.FindFeedFavicon(store, *feed)
 	}
 	return server.AddFeedResult{Feed: feed}, nil
 }
@@ -82,6 +82,6 @@ func (w *Worker) AddOPML(ctx context.Context, store storage.Storage, file io.Rea
 		}
 	}
 
-	w.RefreshFeeds()
+	w.refreshStoreFeeds(store)
 	return nil
 }

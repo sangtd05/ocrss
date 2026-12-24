@@ -18,7 +18,7 @@ import (
 type FeedScheduler interface {
 	FeedsPending() int32
 	RefreshFeeds()
-	RefreshFeed(feedID int64)
+	RefreshFeed(store storage.Storage, feedID int64)
 	SetRefreshRate(minutes int64)
 }
 

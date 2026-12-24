@@ -6,7 +6,12 @@ import (
 	"log"
 )
 
-var migrations = []func(*sql.DB) error{
+type migrationDB interface {
+	Exec(query string, args ...any) (sql.Result, error)
+	Query(query string, args ...any) (*sql.Rows, error)
+}
+
+var migrations = []func(migrationDB) error{
 	m01_initial,
 	m02_add_sort_position,
 }
@@ -54,7 +59,7 @@ func migrate(db *sql.DB) error {
 	return nil
 }
 
-func m01_initial(db *sql.DB) error {
+func m01_initial(db migrationDB) error {
 	statements := []string{
 		`create table if not exists folders (
 			id          bigint not null auto_increment primary key,
@@ -73,7 +78,7 @@ func m01_initial(db *sql.DB) error {
 			icon        longblob,
 			unique key idx_feed_feed_link (feed_link),
 			key idx_feed_folder_id (folder_id),
-			constraint fk_feed_folder foreign key (folder_id)
+			foreign key (folder_id)
 				references folders(id) on delete set null
 		) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci`,
 
@@ -93,7 +98,7 @@ func m01_initial(db *sql.DB) error {
 			unique key idx_item_guid (feed_id, guid),
 			key idx_item_feed_id (feed_id),
 			key idx_item__date_id_status (date, id, status),
-			constraint fk_item_feed foreign key (feed_id)
+			foreign key (feed_id)
 				references feeds(id) on delete cascade
 		) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci`,
 
@@ -105,7 +110,7 @@ func m01_initial(db *sql.DB) error {
 			last_error     text not null,
 			http_lmod      text not null,
 			http_etag      text not null,
-			constraint fk_feed_state_feed foreign key (feed_id)
+			foreign key (feed_id)
 				references feeds(id) on delete cascade
 		) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci`,
 	}
@@ -118,7 +123,7 @@ func m01_initial(db *sql.DB) error {
 	return nil
 }
 
-func m02_add_sort_position(db *sql.DB) error {
+func m02_add_sort_position(db migrationDB) error {
 	for _, stmt := range []string{
 		`alter table folders add column position int not null default 0`,
 		`alter table feeds add column position int not null default 0`,

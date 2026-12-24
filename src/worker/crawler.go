@@ -12,6 +12,7 @@ import (
 
 	"github.com/sangtd05/ocrss/src/content/scraper"
 	"github.com/sangtd05/ocrss/src/parser"
+	"github.com/sangtd05/ocrss/src/storage"
 	"github.com/sangtd05/ocrss/src/storage/model"
 	"golang.org/x/net/html/charset"
 )
@@ -166,7 +167,16 @@ func ConvertItems(items []parser.Item, feed model.Feed) []model.Item {
 }
 
 func listItems(c *http.Client, f model.Feed) ([]model.Item, error) {
+	return listItemsCtx(contextSetFeedID(context.Background(), f.Id), c, f)
+}
+
+func listItemsWithStore(store storage.Storage, c *http.Client, f model.Feed) ([]model.Item, error) {
 	ctx := contextSetFeedID(context.Background(), f.Id)
+	ctx = contextSetStore(ctx, store)
+	return listItemsCtx(ctx, c, f)
+}
+
+func listItemsCtx(ctx context.Context, c *http.Client, f model.Feed) ([]model.Item, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.FeedLink, nil)
 	if err != nil {
 		return nil, err

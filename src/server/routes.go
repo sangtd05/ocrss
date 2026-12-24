@@ -95,6 +95,16 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/logout", secure(s.handleLogout))
 
 	handler := middleware.Base(mux, s.BasePath)
+	if _, ok := s.Storage.(*multiStorage); ok {
+		inner := handler
+		handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.TrimSpace(r.Header.Get("X-Remote-User")) == "" {
+				http.Error(w, "missing user", http.StatusUnauthorized)
+				return
+			}
+			inner.ServeHTTP(w, r)
+		})
+	}
 
 	return middleware.Gzip(handler)
 }
@@ -227,7 +237,7 @@ func (s *Server) handleFeedRefreshOne(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.Scheduler != nil {
-		s.Scheduler.RefreshFeed(id)
+		s.Scheduler.RefreshFeed(s.db(r), id)
 	}
 	w.WriteHeader(http.StatusOK)
 }
@@ -472,11 +482,20 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		if s.db(r).UpdateSettings(params) {
+		if params.ThemeName != nil {
+			switch *params.ThemeName {
+			case "system", "light", "sepia", "night":
+			default:
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+		}
+		store := s.db(r)
+		if store.UpdateSettings(params) {
 			if s.Scheduler != nil && params.RefreshRate != nil {
 				s.Scheduler.SetRefreshRate(*params.RefreshRate)
 			}
-			w.WriteHeader(http.StatusOK)
+			writeJSON(w, http.StatusOK, store.GetSettings())
 		} else {
 			w.WriteHeader(http.StatusBadRequest)
 		}

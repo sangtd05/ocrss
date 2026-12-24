@@ -11,9 +11,22 @@ import (
 )
 
 type feedIDContextKey struct{}
+type feedStoreContextKey struct{}
 
 func contextSetFeedID(ctx context.Context, feedID int64) context.Context {
 	return context.WithValue(ctx, feedIDContextKey{}, feedID)
+}
+
+func contextSetStore(ctx context.Context, store storage.Storage) context.Context {
+	return context.WithValue(ctx, feedStoreContextKey{}, store)
+}
+
+func contextGetStore(ctx context.Context) (storage.Storage, error) {
+	store, ok := ctx.Value(feedStoreContextKey{}).(storage.Storage)
+	if !ok || store == nil {
+		return nil, errors.New("feed store missing from context")
+	}
+	return store, nil
 }
 
 func contextGetFeedID(ctx context.Context) (int64, error) {
@@ -32,12 +45,27 @@ func NewFeedStateStore(db storage.Storage) client.StateStore {
 	return &feedStateStore{db: db}
 }
 
+func NewMultiFeedStateStore() client.StateStore {
+	return &feedStateStore{}
+}
+
+func (s *feedStateStore) target(ctx context.Context) (storage.Storage, error) {
+	if s.db != nil {
+		return s.db, nil
+	}
+	return contextGetStore(ctx)
+}
+
 func (s *feedStateStore) Get(ctx context.Context) (client.State, error) {
 	feedID, err := contextGetFeedID(ctx)
 	if err != nil {
 		return client.State{}, err
 	}
-	state, err := s.db.GetFeedState(feedID)
+	store, err := s.target(ctx)
+	if err != nil {
+		return client.State{}, err
+	}
+	state, err := store.GetFeedState(feedID)
 	if err != nil {
 		return client.State{}, err
 	}
@@ -55,8 +83,12 @@ func (s *feedStateStore) Put(ctx context.Context, state client.State) error {
 	if err != nil {
 		return err
 	}
+	store, err := s.target(ctx)
+	if err != nil {
+		return err
+	}
 	now := time.Now().UTC()
-	_, err = s.db.UpdateFeedState(feedID, model.UpdateFeedStateParams{
+	_, err = store.UpdateFeedState(feedID, model.UpdateFeedStateParams{
 		HTTPLastModified: &state.LastModified,
 		HTTPEtag:         &state.ETag,
 		LastRefreshed:    &now,

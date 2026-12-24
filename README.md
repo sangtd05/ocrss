@@ -1,6 +1,6 @@
 # ocrss
 
-RSS reader for OpenCloud. The backend is ported from [yarrss](https://github.com/sangtd05/yarrss) (MIT, itself a fork of yarr), adapted to MySQL only and integrated with the OpenCloud web extension `web/`.
+RSS reader for OpenCloud. Integrated with the OpenCloud web extension `web/`.
 
 ## Components
 
@@ -35,7 +35,16 @@ additional_policies:
         skip_x_access_token: true
 ```
 
-The extension calls `/news/api/...` and `/news/opml/...` with the authenticated OpenCloud client. The current backend is single-library: all authenticated OpenCloud users share the same feeds.
+The extension calls `/news/api/...` and `/news/opml/...` with the authenticated OpenCloud client. Username is taken from the proxy-injected `X-Remote-User` header. Missing header is rejected with `401`.
+
+Each OpenCloud user gets isolated data and settings in the same MySQL database using prefixed tables (`u_<hash>_folders`, `u_<hash>_feeds`, `u_<hash>_items`, `u_<hash>_settings`, `u_<hash>_feed_states`). Users are tracked in `ocrss_users`; tables are created lazily on first request. The worker refreshes due feeds and runs retention cleanup for every registered user using that user's own refresh schedule and settings.
+
+## Web UI
+
+- Three columns: subscriptions, article list, reader
+- Article list width is resizable by dragging the divider; saved to `item_list_width` (double-click divider resets to 380px)
+- Selecting a feed or folder opens the Unread view by default
+- Themes: system, light, sepia, night
 
 ## Environment
 

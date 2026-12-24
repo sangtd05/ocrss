@@ -1,7 +1,6 @@
 package mysql
 
 import (
-	"database/sql"
 	"fmt"
 	"log"
 	"net"
@@ -13,7 +12,7 @@ import (
 )
 
 type MySQLStorage struct {
-	db *sql.DB
+	db *prefixDB
 }
 
 func parseDataSource(connStr string) (string, error) {
@@ -63,18 +62,8 @@ func parseDataSource(connStr string) (string, error) {
 }
 
 func New(connStr string) (*MySQLStorage, error) {
-	dsn, err := parseDataSource(connStr)
+	db, err := OpenRaw(connStr)
 	if err != nil {
-		return nil, err
-	}
-
-	db, err := sql.Open("mysql", dsn)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := db.Ping(); err != nil {
-		db.Close()
 		return nil, err
 	}
 
@@ -84,7 +73,7 @@ func New(connStr string) (*MySQLStorage, error) {
 	}
 
 	log.Print("connected to mysql")
-	return &MySQLStorage{db: db}, nil
+	return &MySQLStorage{db: newPrefixDB(db, "")}, nil
 }
 
 func (s *MySQLStorage) Close() error {

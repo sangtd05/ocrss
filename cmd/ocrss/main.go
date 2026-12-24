@@ -85,7 +85,7 @@ func main() {
 	}
 	log.Printf("using db %s", redactDB(db))
 
-	store, err := storage.New(db)
+	store, err := storage.NewMulti(db)
 	if err != nil {
 		log.Fatal("Failed to initialise database: ", err)
 	}
@@ -103,7 +103,7 @@ func main() {
 		Timeout(httpTimeout).
 		Middleware(
 			client.UserAgent("ocrss/"+Version),
-			client.ConditionalRequests(worker.NewFeedStateStore(store)),
+			client.ConditionalRequests(worker.NewMultiFeedStateStore()),
 		).
 		Build()
 
@@ -115,13 +115,13 @@ func main() {
 		srv.BasePath = "/" + strings.Trim(basepath, "/")
 	}
 
-	wrk := worker.NewWorker(store, httpClient)
-	srv.Storage = server.NewLocalStorage(store)
+	wrk := worker.NewMultiWorker(store, httpClient)
+	srv.Storage = server.NewMultiStorageProvider(store)
 	srv.Scheduler = wrk
 	srv.Ingestor = wrk
 
 	log.Printf("starting ocrss at %s", srv.GetAddr())
 	wrk.StartFeedCleaner()
-	wrk.SetRefreshRate(store.GetSettings().RefreshRate)
+	wrk.SetRefreshRate(1)
 	platform.Start(srv)
 }

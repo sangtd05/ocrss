@@ -2,14 +2,7 @@
   <div class="rss-app" :class="themeClass" :style="appStyle" @click="closeMenus">
     <aside v-if="sidebarShown" class="rss-sidebar">
       <div class="rss-sidebar-head">
-        <div class="rss-brand">
-          <span class="rss-brand-mark"><Rss :size="18" /></span>
-          <div>
-            <div class="rss-brand-title">RSS</div>
-            <div class="rss-brand-sub">{{ totalUnread }} unread</div>
-          </div>
-        </div>
-        <button class="icon-btn" title="Settings" @click.stop="openSettings"><Settings :size="17" /></button>
+        <div class="rss-brand-title">RSS</div>
       </div>
 
       <div class="rss-sidebar-cta">
@@ -65,9 +58,9 @@
             <Folder v-else :size="16" class="folder-ico" />
             <span class="folder-name">{{ folder.title }}</span>
             <span v-if="folderUnread(folder.id)" class="count-pill">{{ folderUnread(folder.id) }}</span>
-            <button class="more-btn" title="Folder actions" @click.stop="openMenu('folder', folder.id)"><MoreHorizontal :size="16" /></button>
+            <button class="more-btn" title="Folder actions" @click.stop="openMenu('folder', folder.id, $event)"><MoreHorizontal :size="16" /></button>
           </div>
-          <div v-if="menu && menu.kind === 'folder' && menu.id === folder.id" class="popover-menu">
+          <div v-if="menu && menu.kind === 'folder' && menu.id === folder.id" class="popover-menu" :style="menuStyle">
             <button @click.stop="openAddFeed(folder.id)"><Plus :size="14" /> Add feed here</button>
             <button @click.stop="openRenameFolder(folder)"><Pencil :size="14" /> Rename</button>
             <button @click.stop="markFolderRead(folder)"><Check :size="14" /> Mark all read</button>
@@ -89,9 +82,9 @@
                 <span class="feed-name" :title="feed.title">{{ feed.title }}</span>
                 <span v-if="feedErrors[feed.id]" class="error-dot" :title="feedErrors[feed.id]"><AlertTriangle :size="14" /></span>
                 <span v-if="feedUnread(feed.id)" class="count-pill">{{ feedUnread(feed.id) }}</span>
-                <button class="more-btn" title="Feed actions" @click.stop="openMenu('feed', feed.id)"><MoreHorizontal :size="16" /></button>
+                <button class="more-btn" title="Feed actions" @click.stop="openMenu('feed', feed.id, $event)"><MoreHorizontal :size="16" /></button>
               </div>
-              <div v-if="menu && menu.kind === 'feed' && menu.id === feed.id" class="popover-menu">
+              <div v-if="menu && menu.kind === 'feed' && menu.id === feed.id" class="popover-menu" :style="menuStyle">
                 <button @click.stop="refreshFeed(feed)"><RefreshCw :size="14" /> Refresh</button>
                 <button @click.stop="openEditFeed(feed)"><Pencil :size="14" /> Edit feed</button>
                 <button @click.stop="openMoveFeed(feed)"><FolderInput :size="14" /> Move to folder</button>
@@ -118,9 +111,9 @@
             <span class="feed-name" :title="feed.title">{{ feed.title }}</span>
             <span v-if="feedErrors[feed.id]" class="error-dot" :title="feedErrors[feed.id]"><AlertTriangle :size="14" /></span>
             <span v-if="feedUnread(feed.id)" class="count-pill">{{ feedUnread(feed.id) }}</span>
-            <button class="more-btn" title="Feed actions" @click.stop="openMenu('feed', feed.id)"><MoreHorizontal :size="16" /></button>
+            <button class="more-btn" title="Feed actions" @click.stop="openMenu('feed', feed.id, $event)"><MoreHorizontal :size="16" /></button>
           </div>
-          <div v-if="menu && menu.kind === 'feed' && menu.id === feed.id" class="popover-menu">
+          <div v-if="menu && menu.kind === 'feed' && menu.id === feed.id" class="popover-menu" :style="menuStyle">
             <button @click.stop="refreshFeed(feed)"><RefreshCw :size="14" /> Refresh</button>
             <button @click.stop="openEditFeed(feed)"><Pencil :size="14" /> Edit feed</button>
             <button @click.stop="openMoveFeed(feed)"><FolderInput :size="14" /> Move to folder</button>
@@ -212,6 +205,8 @@
             </button>
           </div>
         </section>
+
+        <div class="column-resizer" :class="{ dragging: resizing }" title="Drag to resize the article column, double-click to reset" @mousedown.prevent="startResize" @dblclick="resetListWidth"></div>
 
         <section class="rss-reader">
           <div v-if="!selected" class="reader-empty">
@@ -367,7 +362,6 @@
                   <option value="light">Light</option>
                   <option value="sepia">Sepia</option>
                   <option value="night">Night</option>
-                  <option value="calino">Calino</option>
                 </select>
               </label>
               <label class="field-block">Layout
@@ -580,7 +574,8 @@ const refreshing = ref(false)
 const hasMore = ref(false)
 const error = ref('')
 const notice = ref('')
-const menu = ref<{ kind: 'feed' | 'folder'; id: number } | null>(null)
+const menu = ref<{ kind: 'feed' | 'folder'; id: number; x: number; y: number } | null>(null)
+const resizing = ref(false)
 const sidebarVisible = ref(true)
 const sidebarShown = computed(() => settings.value.layout === '3column' || sidebarVisible.value)
 const selectedCount = computed(() => items.value.length)
@@ -736,8 +731,23 @@ function folderUnread(folderId: number): number {
 function closeMenus() {
   menu.value = null
 }
-function openMenu(kind: 'feed' | 'folder', id: number) {
-  menu.value = menu.value && menu.value.kind === kind && menu.value.id === id ? null : { kind, id }
+const menuStyle = computed(() => {
+  if (!menu.value) return {}
+  const width = 190
+  const height = menu.value.kind === 'folder' ? 220 : 300
+  return {
+    left: `${Math.max(8, Math.min(menu.value.x, window.innerWidth - width - 8))}px`,
+    top: `${Math.max(8, Math.min(menu.value.y, window.innerHeight - height - 8))}px`
+  }
+})
+function openMenu(kind: 'feed' | 'folder', id: number, event?: MouseEvent) {
+  if (menu.value && menu.value.kind === kind && menu.value.id === id) {
+    menu.value = null
+    return
+  }
+  const x = event ? event.clientX + 4 : 16
+  const y = event ? event.clientY + 4 : 16
+  menu.value = { kind, id, x, y }
 }
 function showNotice(msg: string) {
   notice.value = msg
@@ -797,6 +807,7 @@ async function loadSettings() {
   try {
     const s = await api.settings.get()
     settings.value = { ...defaultSettings, ...s }
+    if (!['system', 'light', 'sepia', 'night'].includes(settings.value.theme_name)) settings.value.theme_name = 'system'
     document.documentElement.style.colorScheme = ['night'].includes(settings.value.theme_name) ? 'dark' : 'light'
   } catch (e) {
     showError(e)
@@ -883,7 +894,7 @@ async function chooseSelection(sel: Selection) {
   fullContent.value = ''
   readingFull.value = false
   crawlError.value = ''
-  statusFilter.value = 'all'
+  statusFilter.value = sel.kind === 'feed' || sel.kind === 'folder' || sel.kind === 'unread' ? 'unread' : 'all'
   closeMenus()
   await loadItems(true)
 }
@@ -1181,6 +1192,43 @@ function openIconPicker(feed: Feed) {
   inputEmoji.value = ''
   dialogError.value = ''
 }
+let resizeStartX = 0
+let resizeStartWidth = 0
+async function saveListWidth(width: number) {
+  try {
+    const updated = await api.settings.update({ item_list_width: width })
+    settings.value = { ...settings.value, ...updated }
+  } catch (e) {
+    showError(e)
+  }
+}
+function onResizeMove(e: MouseEvent) {
+  if (!resizing.value) return
+  const next = Math.max(240, Math.min(640, Math.round(resizeStartWidth + e.clientX - resizeStartX)))
+  settings.value.item_list_width = next
+}
+function stopResize() {
+  if (!resizing.value) return
+  resizing.value = false
+  window.removeEventListener('mousemove', onResizeMove)
+  window.removeEventListener('mouseup', stopResize)
+  document.body.style.cursor = ''
+  document.body.style.userSelect = ''
+  void saveListWidth(settings.value.item_list_width)
+}
+function startResize(e: MouseEvent) {
+  resizing.value = true
+  resizeStartX = e.clientX
+  resizeStartWidth = settings.value.item_list_width
+  document.body.style.cursor = 'col-resize'
+  document.body.style.userSelect = 'none'
+  window.addEventListener('mousemove', onResizeMove)
+  window.addEventListener('mouseup', stopResize)
+}
+function resetListWidth() {
+  settings.value.item_list_width = 380
+  void saveListWidth(380)
+}
 function openSettings() {
   closeMenus()
   dialogKind.value = 'settings'
@@ -1288,7 +1336,7 @@ async function submitDialog() {
         await loadSidebar()
         if (created) {
           selection.value = { kind: 'feed', id: created.id }
-          statusFilter.value = 'all'
+          statusFilter.value = 'unread'
           selected.value = null
           await loadItems(true)
         }
@@ -1548,22 +1596,6 @@ onBeforeUnmount(() => {
   --star: #9a6b13;
   --shadow: rgba(70, 50, 20, 0.2);
 }
-.rss-app.theme-calino {
-  --bg: #f8f8f3;
-  --panel: #eff0e7;
-  --panel-2: #e5e8db;
-  --border: #d7dbc9;
-  --text: #263026;
-  --muted: #6b7566;
-  --accent: #45664b;
-  --accent-soft: #dde9dd;
-  --on-accent: #ffffff;
-  --hover: #e6eadf;
-  --danger: #a13d2d;
-  --warning: #93600a;
-  --star: #98700c;
-  --shadow: rgba(35, 50, 35, 0.16);
-}
 @media (prefers-color-scheme: dark) {
   .rss-app.theme-system {
     --bg: #17191d;
@@ -1594,11 +1626,9 @@ onBeforeUnmount(() => {
   background: var(--panel);
   border-right: 1px solid var(--border);
 }
-.rss-sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 8px; }
-.rss-brand { display: flex; align-items: center; gap: 10px; }
-.rss-brand-mark { width: 32px; height: 32px; border-radius: 9px; background: #f26522; color: white; display: grid; place-items: center; }
+.rss-sidebar-head { display: flex; align-items: center; padding: 14px 12px 8px; }
 .rss-brand-title { font-weight: 700; font-size: 15px; line-height: 1.1; }
-.rss-brand-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.rss-brand-mark { width: 32px; height: 32px; border-radius: 9px; background: #f26522; color: white; display: grid; place-items: center; }
 .icon-btn { border: 0; background: transparent; width: 30px; height: 30px; border-radius: 7px; display: inline-grid; place-items: center; color: var(--muted); padding: 0; flex-shrink: 0; }
 .icon-btn:hover { background: var(--hover); color: var(--text); }
 .icon-btn.small { width: 26px; height: 26px; }
@@ -1633,7 +1663,7 @@ onBeforeUnmount(() => {
 .more-btn { border: 0; background: transparent; width: 24px; height: 24px; border-radius: 5px; display: inline-grid; place-items: center; color: var(--muted); padding: 0; opacity: 0; flex-shrink: 0; }
 .nav-row:hover .more-btn, .more-btn:focus { opacity: 1; }
 .more-btn:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
-.popover-menu { position: absolute; right: 6px; top: 32px; z-index: 30; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 8px 24px var(--shadow); padding: 4px; min-width: 170px; display: flex; flex-direction: column; gap: 1px; }
+.popover-menu { position: fixed; z-index: 50; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 8px 24px var(--shadow); padding: 4px; min-width: 170px; display: flex; flex-direction: column; gap: 1px; }
 .popover-menu button { border: 0; background: transparent; text-align: left; padding: 6px 8px; border-radius: 6px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
 .popover-menu button:hover { background: var(--hover); }
 .popover-menu button.danger { color: var(--danger); }
@@ -1663,6 +1693,9 @@ onBeforeUnmount(() => {
 .search-box input { width: 100%; box-sizing: border-box; padding: 6px 9px 6px 28px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); outline: none; font-size: 12px; }
 .search-box input:focus { border-color: var(--accent); }
 .rss-content { flex: 1; display: flex; min-height: 0; }
+.column-resizer { width: 5px; flex: 0 0 5px; margin-left: -3px; margin-right: -2px; cursor: col-resize; position: relative; z-index: 6; }
+.column-resizer::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2px; width: 1px; background: transparent; transition: background 0.12s; }
+.column-resizer:hover::after, .column-resizer.dragging::after { background: var(--accent); width: 2px; left: 1.5px; }
 .rss-list { width: var(--list-width, 360px); flex: 0 0 var(--list-width, 360px); border-right: 1px solid var(--border); overflow-y: auto; min-height: 0; background: var(--bg); }
 .error-banner { margin: 8px 10px; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); border-radius: 8px; padding: 7px 9px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .error-banner button { border: 0; background: transparent; display: inline-grid; place-items: center; color: inherit; padding: 0; }
