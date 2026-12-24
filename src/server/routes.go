@@ -92,6 +92,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/opml/import", secure(s.handleOPMLImport))
 	mux.HandleFunc("/opml/export", secure(s.handleOPMLExport))
 	mux.HandleFunc("/page", secure(s.handlePageCrawl))
+	mux.HandleFunc("/api/image", secure(s.handleImage))
 	mux.HandleFunc("/logout", secure(s.handleLogout))
 
 	handler := middleware.Base(mux, s.BasePath)

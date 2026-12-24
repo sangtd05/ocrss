@@ -1,10 +1,6 @@
 <template>
   <div class="rss-app" :class="themeClass" :style="appStyle" @click="closeMenus">
     <aside v-if="sidebarShown" class="rss-sidebar">
-      <div class="rss-sidebar-head">
-        <div class="rss-brand-title">RSS</div>
-      </div>
-
       <div class="rss-sidebar-cta">
         <button class="add-feed-btn" @click.stop="openAddFeed(null)"><Plus :size="16" /> Add feed</button>
       </div>
@@ -198,6 +194,7 @@
                   <Star v-if="item.status === 'starred'" :size="12" class="star-mark" fill="currentColor" />
                 </div>
               </div>
+              <img v-if="itemThumbs[item.id]" class="item-thumb" :src="itemThumbs[item.id]" alt="" loading="lazy" />
             </div>
             <button v-if="hasMore" class="load-more" :disabled="loadingMore" @click="loadMore">
               <Loader2 v-if="loadingMore" :size="14" class="spinning" />
@@ -695,10 +692,96 @@ const deleteMessage = computed(() => {
   if (dialogFolder.value) return `Delete folder “${dialogFolder.value.title}”? Feeds in it stay subscribed without a folder.`
   return 'Are you sure?'
 })
-const readerHtml = computed(() => {
-  const html = readingFull.value && fullContent.value ? fullContent.value : selectedContent.value
-  return html || ''
+const renderedContent = ref('')
+const readerHtml = computed(() => renderedContent.value)
+let renderSeq = 0
+const proxiedImages = new Map<string, string>()
+const pendingImages = new Map<string, Promise<string>>()
+
+function imageProxyUrl(src: string, base?: string): Promise<string> {
+  if (!src) return Promise.resolve('')
+  if (src.startsWith('data:') || src.startsWith('blob:')) return Promise.resolve(src)
+  let resolved = src
+  try {
+    resolved = new URL(src, base || window.location.href).href
+  } catch {
+    return Promise.resolve('')
+  }
+  if (!resolved.startsWith('http://') && !resolved.startsWith('https://')) return Promise.resolve('')
+  const cached = proxiedImages.get(resolved)
+  if (cached) return Promise.resolve(cached)
+  const inFlight = pendingImages.get(resolved)
+  if (inFlight) return inFlight
+  const request = api.image(resolved)
+    .then((blob) => {
+      const url = URL.createObjectURL(blob)
+      proxiedImages.set(resolved, url)
+      return url
+    })
+    .catch(() => '')
+    .finally(() => { pendingImages.delete(resolved) })
+  pendingImages.set(resolved, request)
+  return request
+}
+
+async function rewriteContentImages(html: string, base?: string): Promise<string> {
+  if (!html || !/<img\b/i.test(html)) return html
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
+  const imgs = Array.from(doc.body.querySelectorAll('img'))
+  await Promise.all(imgs.map(async (img) => {
+    const src = img.getAttribute('src') || ''
+    if (!src) return
+    const proxied = await imageProxyUrl(src, base)
+    if (proxied) {
+      img.setAttribute('src', proxied)
+      img.removeAttribute('srcset')
+    } else {
+      img.remove()
+    }
+  }))
+  return doc.body.innerHTML
+}
+
+watch([selected, readingFull, selectedContent, fullContent], () => {
+  const raw = readingFull.value && fullContent.value ? fullContent.value : selectedContent.value
+  const seq = ++renderSeq
+  renderedContent.value = raw || ''
+  if (!raw) return
+  void rewriteContentImages(raw, selected.value?.link || undefined).then((html) => {
+    if (seq === renderSeq) renderedContent.value = html
+  })
 })
+
+const itemThumbs = ref<Record<number, string>>({})
+function firstImageSrc(item: Item): string {
+  const matched = (item.content || '').match(/<img[^>]+src=["']([^"']+)["']/i)
+  if (matched && matched[1]) return matched[1]
+  for (const media of item.media_links || []) {
+    if (media.type === 'image' && media.url) return media.url
+  }
+  return ''
+}
+function loadItemThumbs() {
+  const seen = new Set<number>()
+  for (const item of items.value.slice(0, 40)) {
+    seen.add(item.id)
+    if (itemThumbs.value[item.id]) continue
+    const src = firstImageSrc(item)
+    if (!src) continue
+    const base = feedById(item.feed_id)?.link || item.link
+    void imageProxyUrl(src, base).then((url) => {
+      if (url) itemThumbs.value = { ...itemThumbs.value, [item.id]: url }
+    })
+  }
+  for (const id of Object.keys(itemThumbs.value)) {
+    if (!seen.has(Number(id))) {
+      const next = { ...itemThumbs.value }
+      delete next[Number(id)]
+      itemThumbs.value = next
+    }
+  }
+}
+watch(items, () => { loadItemThumbs() })
 const mediaPLayable = computed<MediaLink[]>(() => {
   const links = selected.value?.media_links || []
   return links.filter((m) => m.type === 'audio' || m.type === 'video')
@@ -1632,7 +1715,7 @@ onBeforeUnmount(() => {
 .icon-btn { border: 0; background: transparent; width: 30px; height: 30px; border-radius: 7px; display: inline-grid; place-items: center; color: var(--muted); padding: 0; flex-shrink: 0; }
 .icon-btn:hover { background: var(--hover); color: var(--text); }
 .icon-btn.small { width: 26px; height: 26px; }
-.rss-sidebar-cta { padding: 4px 12px 10px; }
+.rss-sidebar-cta { padding: 12px 12px 10px; }
 .add-feed-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 8px; padding: 8px 10px; font-weight: 600; font-size: 13px; }
 .add-feed-btn:hover { filter: brightness(1.06); }
 .rss-section-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 12px 4px 14px; text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
@@ -1752,6 +1835,7 @@ onBeforeUnmount(() => {
 .reader-content blockquote { border-left: 3px solid var(--border); margin: 1em 0; padding: 0.2em 0 0.2em 1em; color: var(--muted); }
 .reader-content table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
 .reader-content img { cursor: zoom-in; }
+.item-thumb { width: 64px; height: 46px; object-fit: cover; border-radius: 6px; flex-shrink: 0; align-self: center; background: var(--panel); }
 .reader-no-content { padding: 24px 26px 60px; color: var(--muted); max-width: 860px; margin: 0 auto; }
 .reader-no-content a { color: var(--accent); }
 .reader-attachments { padding: 0 26px 50px; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }

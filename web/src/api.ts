@@ -3,7 +3,7 @@ import { useClientService } from '@opencloud-eu/web-pkg'
 const API = '/news/api'
 
 export type ItemStatus = 'unread' | 'read' | 'starred'
-export type ThemeName = 'system' | 'light' | 'sepia' | 'night' | 'calino'
+export type ThemeName = 'system' | 'light' | 'sepia' | 'night'
 export type LayoutMode = '3column' | '2column'
 export type ItemViewMode = 'readable' | 'full'
 
@@ -185,6 +185,9 @@ export function useRssApi() {
       update: (data: SettingsUpdateData): Promise<Settings> => {
         return http.put(`${API}/settings`, data).then((res) => res.data as Settings)
       }
+    },
+    image: (url: string, ref?: string): Promise<Blob> => {
+      return http.get(`${API}/image`, { params: { url, ref }, responseType: 'blob' }).then((res) => res.data as Blob)
     },
     status: (): Promise<StatusResponse> => get('/status'),
     crawl: (url: string): Promise<{ content: string }> => {

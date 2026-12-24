@@ -12,6 +12,7 @@ RSS reader for OpenCloud. Integrated with the OpenCloud web extension `web/`.
 
 - RSS, Atom, RDF and JSON feeds with charset handling, URL fixing and media extraction
 - HTML sanitizer with allowlist, lazy images, and YouTube/Vimeo iframe support
+- Image proxy (`/api/image`) for same-origin article thumbnails and inline images; images are cached as blob URLs in the extension to fit the OpenCloud CSP
 - Readability full article extraction (`Read here` / `/page`)
 - Adaptive refresh schedule per feed, conditional HTTP (ETag / Last-Modified), automatic backoff for quiet feeds
 - Error tracking per feed, refresh plan endpoint, manual refresh
