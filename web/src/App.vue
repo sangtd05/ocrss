@@ -42,9 +42,12 @@
         <div v-for="folder in visibleFolders" :key="'folder-' + folder.id" class="folder-block">
           <div
             class="nav-row folder-row"
-            :class="{ active: selection.kind === 'folder' && selection.id === folder.id }"
+            :class="{ active: selection.kind === 'folder' && selection.id === folder.id, 'drop-into': folderDropId === folder.id }"
             :style="{ paddingLeft: '4px' }"
             @click="chooseSelection({ kind: 'folder', id: folder.id })"
+            @dragover.prevent="onFolderDragOver(folder, $event)"
+            @dragleave="onFolderDragLeave(folder, $event)"
+            @drop.prevent="onFolderDrop(folder, $event)"
           >
             <button class="chev-btn" :title="folder.is_expanded ? 'Collapse' : 'Expand'" @click.stop="toggleFolder(folder)">
               <ChevronDown v-if="folder.is_expanded" :size="14" />
@@ -68,8 +71,14 @@
             <div v-for="feed in feedsInFolder(folder.id)" :key="'feed-' + feed.id" class="feed-wrap">
               <div
                 class="nav-row feed-row"
-                :class="{ active: selection.kind === 'feed' && selection.id === feed.id, unread: feedUnread(feed.id) > 0 }"
+                :class="{ active: selection.kind === 'feed' && selection.id === feed.id, unread: feedUnread(feed.id) > 0, dragging: dragFeedId === feed.id, 'drop-before': dropTarget?.feedId === feed.id && dropTarget.before, 'drop-after': dropTarget?.feedId === feed.id && !dropTarget.before }"
+                draggable="true"
                 @click="chooseSelection({ kind: 'feed', id: feed.id })"
+                @dragstart="startFeedDrag(feed, $event)"
+                @dragend="endFeedDrag"
+                @dragover.prevent="onFeedDragOver(feed, $event)"
+                @dragleave="onFeedDragLeave(feed, $event)"
+                @drop.prevent="onFeedDrop(feed, $event)"
               >
                 <span class="feed-ico">
                   <img v-if="feed.icon" :src="feed.icon" alt="" />
@@ -97,8 +106,14 @@
         <div v-for="feed in visibleUngrouped" :key="'feed-' + feed.id" class="feed-wrap">
           <div
             class="nav-row feed-row"
-            :class="{ active: selection.kind === 'feed' && selection.id === feed.id, unread: feedUnread(feed.id) > 0 }"
+            :class="{ active: selection.kind === 'feed' && selection.id === feed.id, unread: feedUnread(feed.id) > 0, dragging: dragFeedId === feed.id, 'drop-before': dropTarget?.feedId === feed.id && dropTarget.before, 'drop-after': dropTarget?.feedId === feed.id && !dropTarget.before }"
+            draggable="true"
             @click="chooseSelection({ kind: 'feed', id: feed.id })"
+            @dragstart="startFeedDrag(feed, $event)"
+            @dragend="endFeedDrag"
+            @dragover.prevent="onFeedDragOver(feed, $event)"
+            @dragleave="onFeedDragLeave(feed, $event)"
+            @drop.prevent="onFeedDrop(feed, $event)"
           >
             <span class="feed-ico">
               <img v-if="feed.icon" :src="feed.icon" alt="" />
@@ -516,6 +531,7 @@ import {
   apiError,
   type Feed,
   type FeedLink,
+  type FeedUpdateData,
   type Folder as RssFolder,
   type Item,
   type ItemStatus,
@@ -1319,6 +1335,157 @@ async function moveFeed(feed: Feed, delta: number) {
     showError(e)
   }
 }
+const dragFeedId = ref<number | null>(null)
+const dropTarget = ref<{ feedId: number; before: boolean } | null>(null)
+const folderDropId = ref<number | null>(null)
+
+function feedByIdForDrag(id: number | null): Feed | undefined {
+  if (id === null) return undefined
+  return feeds.value.find((f) => f.id === id)
+}
+
+function feedsByFolder(folderId: number | null): Feed[] {
+  return feeds.value
+    .filter((f) => f.folder_id === folderId)
+    .sort((a, b) => a.position - b.position || a.id - b.id)
+}
+
+function startFeedDrag(feed: Feed, event: DragEvent) {
+  dragFeedId.value = feed.id
+  dropTarget.value = null
+  folderDropId.value = null
+  closeMenus()
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', String(feed.id))
+  }
+}
+
+function endFeedDrag() {
+  dragFeedId.value = null
+  dropTarget.value = null
+  folderDropId.value = null
+}
+
+function onFeedDragOver(feed: Feed, event: DragEvent) {
+  if (dragFeedId.value === null || dragFeedId.value === feed.id) return
+  const row = event.currentTarget as HTMLElement
+  const rect = row.getBoundingClientRect()
+  dropTarget.value = { feedId: feed.id, before: event.clientY < rect.top + rect.height / 2 }
+  folderDropId.value = null
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+}
+
+function onFeedDragLeave(feed: Feed, event: DragEvent) {
+  if (dropTarget.value?.feedId !== feed.id) return
+  const row = event.currentTarget as HTMLElement
+  if (event.relatedTarget && row.contains(event.relatedTarget as Node)) return
+  dropTarget.value = null
+}
+
+function onFolderDragOver(folder: RssFolder, event: DragEvent) {
+  if (dragFeedId.value === null) return
+  folderDropId.value = folder.id
+  dropTarget.value = null
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+}
+
+function onFolderDragLeave(folder: RssFolder, event: DragEvent) {
+  if (folderDropId.value !== folder.id) return
+  const row = event.currentTarget as HTMLElement
+  if (event.relatedTarget && row.contains(event.relatedTarget as Node)) return
+  folderDropId.value = null
+}
+
+async function commitFeedChanges(changes: Array<{ feed: Feed; folder_id: number | null; position: number }>) {
+  if (!changes.length) return
+  const previous = changes.map((c) => ({ id: c.feed.id, folder_id: c.feed.folder_id, position: c.feed.position }))
+  for (const change of changes) {
+    change.feed.folder_id = change.folder_id
+    change.feed.position = change.position
+  }
+  feeds.value = [...feeds.value]
+  try {
+    await Promise.all(changes.map((change) => {
+      const old = previous.find((p) => p.id === change.feed.id)
+      const data: FeedUpdateData = { position: change.position }
+      if (old && old.folder_id !== change.folder_id) data.folder_id = change.folder_id
+      return api.feeds.update(change.feed.id, data)
+    }))
+  } catch (e) {
+    for (const old of previous) {
+      const feed = feeds.value.find((f) => f.id === old.id)
+      if (!feed) continue
+      feed.folder_id = old.folder_id
+      feed.position = old.position
+    }
+    feeds.value = [...feeds.value]
+    showError(e)
+  }
+}
+
+function onFeedDrop(target: Feed, event: DragEvent) {
+  const dragged = feedByIdForDrag(dragFeedId.value)
+  const targetInfo = dropTarget.value?.feedId === target.id ? dropTarget.value : null
+  const row = event.currentTarget as HTMLElement
+  const rect = row.getBoundingClientRect()
+  const before = targetInfo ? targetInfo.before : event.clientY < rect.top + rect.height / 2
+  endFeedDrag()
+  if (!dragged || dragged.id === target.id) return
+  const targetFolder = target.folder_id
+  if (dragged.folder_id === targetFolder) {
+    const siblings = feedsByFolder(targetFolder)
+    const oldPositions = siblings.map((f) => f.position)
+    const rest = siblings.filter((f) => f.id !== dragged.id)
+    const targetIndex = rest.findIndex((f) => f.id === target.id)
+    const insertAt = before ? targetIndex : targetIndex + 1
+    const ordered = [...rest]
+    ordered.splice(Math.max(0, insertAt), 0, dragged)
+    const changes = ordered
+      .map((feed, index) => ({ feed, folder_id: targetFolder, position: oldPositions[index] }))
+      .filter((change) => change.feed.position !== change.position)
+    void commitFeedChanges(changes)
+    return
+  }
+  const destination = feedsByFolder(targetFolder)
+  const targetIndex = destination.findIndex((f) => f.id === target.id)
+  const insertAt = before ? targetIndex : targetIndex + 1
+  let position: number
+  if (!destination.length) {
+    position = 0
+  } else if (insertAt <= 0) {
+    position = destination[0].position - 1
+  } else if (insertAt >= destination.length) {
+    position = destination[destination.length - 1].position + 1
+  } else {
+    const prev = destination[insertAt - 1]
+    const next = destination[insertAt]
+    if (next.position - prev.position > 1) {
+      position = Math.floor((prev.position + next.position) / 2)
+      void commitFeedChanges([{ feed: dragged, folder_id: targetFolder, position }])
+      return
+    }
+    const ordered = [...destination]
+    ordered.splice(insertAt, 0, dragged)
+    const changes = ordered
+      .map((feed, index) => ({ feed, folder_id: targetFolder, position: index }))
+      .filter((change) => change.feed.folder_id !== change.folder_id || change.feed.position !== change.position)
+    void commitFeedChanges(changes)
+    return
+  }
+  void commitFeedChanges([{ feed: dragged, folder_id: targetFolder, position }])
+}
+
+function onFolderDrop(folder: RssFolder, event: DragEvent) {
+  event.preventDefault()
+  const dragged = feedByIdForDrag(dragFeedId.value)
+  endFeedDrag()
+  if (!dragged || dragged.folder_id === folder.id) return
+  const destination = feedsByFolder(folder.id)
+  const position = destination.length ? destination[destination.length - 1].position + 1 : 0
+  void commitFeedChanges([{ feed: dragged, folder_id: folder.id, position }])
+}
+
 async function moveFolder(folder: RssFolder, delta: number) {
   closeMenus()
   const siblings = [...folders.value].sort((a, b) => a.position - b.position || a.id - b.id)
@@ -1879,6 +2046,10 @@ onBeforeUnmount(() => {
 .feed-ico img { width: 17px; height: 17px; border-radius: 4px; object-fit: contain; }
 .feed-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .feed-row:not(.unread) .feed-name { color: var(--muted); font-weight: 400; }
+.feed-row.dragging { opacity: 0.45; }
+.feed-row.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.feed-row.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+.folder-row.drop-into { background: var(--accent-soft); color: var(--accent-soft-text); }
 .error-dot { display: inline-flex; color: var(--warning); flex-shrink: 0; }
 .more-btn { border: 0; background: transparent; width: 24px; height: 24px; border-radius: 5px; display: inline-grid; place-items: center; color: var(--muted); padding: 0; opacity: 0; flex-shrink: 0; }
 .nav-row:hover .more-btn, .more-btn:focus { opacity: 1; }
