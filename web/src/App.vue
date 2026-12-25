@@ -260,6 +260,9 @@
                   <video v-else controls preload="metadata" :src="m.url"></video>
                 </template>
               </div>
+              <div v-if="readerHeroImages.length" class="reader-hero">
+                <img v-for="src in readerHeroImages" :key="src" :src="src" alt="" loading="eager">
+              </div>
               <div class="reader-content" :class="{ 'full-text-active': readingFull }" v-html="readerHtml"></div>
               <div v-if="!readerHtml.trim()" class="reader-no-content">
                 This feed did not include the article body.
@@ -878,6 +881,43 @@ const otherMedia = computed<MediaLink[]>(() => {
   const links = selected.value?.media_links || []
   return links.filter((m) => m.type === 'image' && m.url)
 })
+const readerMediaImages = ref<string[]>([])
+const contentHasImage = computed(() => /<img\b/i.test(renderedContent.value))
+const readerHeroImages = computed(() => contentHasImage.value ? [] : readerMediaImages.value)
+let readerMediaSeq = 0
+
+function upgradeMediaImage(raw: string): string {
+  try {
+    const url = new URL(raw)
+    if (url.hostname === 'ichef.bbci.co.uk') {
+      url.pathname = url.pathname.replace(/\/ace\/standard\/\d+\//, '/ace/standard/1024/')
+      return url.href
+    }
+  } catch {
+  }
+  return raw
+}
+
+watch(selected, async (item) => {
+  const seq = ++readerMediaSeq
+  readerMediaImages.value = []
+  if (!item) return
+  const seen = new Set<string>()
+  const urls: string[] = []
+  for (const media of item.media_links || []) {
+    if ((media.type === 'image' || media.type === 'thumb') && media.url) {
+      const src = usableImageSrc(upgradeMediaImage(media.url))
+      if (src && !seen.has(src)) {
+        seen.add(src)
+        urls.push(src)
+      }
+    }
+  }
+  if (!urls.length) return
+  const base = itemBaseUrl(item) || undefined
+  const proxied = await Promise.all(urls.map((u) => imageProxyUrl(u, base)))
+  if (seq === readerMediaSeq) readerMediaImages.value = proxied.filter(Boolean)
+}, { immediate: true })
 const hasPrev = computed(() => selectedIndex.value > 0)
 const hasNext = computed(() => selectedIndex.value >= 0 && selectedIndex.value < items.value.length - 1)
 const selectedIndex = computed(() => selected.value ? items.value.findIndex((i) => i.id === selected.value?.id) : -1)
@@ -1918,6 +1958,8 @@ onBeforeUnmount(() => {
 .reader-media { padding: 16px 20px 0; display: flex; flex-direction: column; gap: 10px; }
 .reader-media audio, .reader-media video { width: 100%; border-radius: 8px; background: #000; max-height: 60vh; }
 .reader-media audio { background: transparent; }
+.reader-hero { padding: 18px 26px 0; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.reader-hero img { width: 100%; height: auto; border-radius: 8px; display: block; }
 .reader-content { padding: 22px 26px 60px; font-family: var(--reader-font, system-ui, sans-serif); font-size: var(--reader-size, 15px); line-height: 1.72; max-width: 860px; margin: 0 auto; overflow-wrap: break-word; }
 .reader-article.view-full .reader-content { max-width: none; }
 .reader-content h1, .reader-content h2, .reader-content h3 { line-height: 1.3; margin: 1.35em 0 0.5em; }
