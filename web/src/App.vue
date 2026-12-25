@@ -717,14 +717,17 @@ const proxiedImages = new Map<string, string>()
 const pendingImages = new Map<string, Promise<string>>()
 
 function decodeHtmlEntities(value: string): string {
-  return value
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#0*39;|&#x0*27;|&apos;/gi, "'")
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi, (match, entity: string) => {
+    const key = entity.toLowerCase()
+    if (key === 'amp') return '&'
+    if (key === 'quot') return '"'
+    if (key === 'apos') return "'"
+    if (key === 'lt') return '<'
+    if (key === 'gt') return '>'
+    const code = key.startsWith('#x') ? parseInt(key.slice(2), 16) : parseInt(key.slice(1), 10)
+    if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) return match
+    return String.fromCodePoint(code)
+  })
 }
 
 function isTinyDataImage(src: string): boolean {
