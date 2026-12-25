@@ -758,6 +758,19 @@ function firstContentImage(html: string): string {
   return ''
 }
 
+function absoluteHttpUrl(value?: string): string {
+  const text = (value || '').trim()
+  return /^https?:\/\//i.test(text) ? text : ''
+}
+
+function itemBaseUrl(item: Item | null | undefined): string {
+  if (!item) return ''
+  const link = absoluteHttpUrl(item.link)
+  if (link) return link
+  const feed = feedById(item.feed_id)
+  return absoluteHttpUrl(feed?.link) || absoluteHttpUrl(feed?.feed_link)
+}
+
 function imageProxyUrl(src: string, base?: string): Promise<string> {
   if (!src) return Promise.resolve('')
   src = decodeHtmlEntities(src).trim()
@@ -773,7 +786,8 @@ function imageProxyUrl(src: string, base?: string): Promise<string> {
   if (cached) return Promise.resolve(cached)
   const inFlight = pendingImages.get(resolved)
   if (inFlight) return inFlight
-  const request = api.image(resolved)
+  const ref = absoluteHttpUrl(base)
+  const request = api.image(resolved, ref || undefined)
     .then((blob) => {
       const url = URL.createObjectURL(blob)
       proxiedImages.set(resolved, url)
@@ -800,6 +814,7 @@ async function rewriteContentImages(html: string, base?: string): Promise<string
     const proxied = await imageProxyUrl(src, base)
     if (proxied) {
       img.setAttribute('src', proxied)
+      img.setAttribute('loading', 'eager')
       img.removeAttribute('srcset')
       img.removeAttribute('data-srcset')
     } else {
@@ -814,7 +829,7 @@ watch([selected, readingFull, selectedContent, fullContent], () => {
   const seq = ++renderSeq
   renderedContent.value = raw || ''
   if (!raw) return
-  void rewriteContentImages(raw, selected.value?.link || undefined).then((html) => {
+  void rewriteContentImages(raw, itemBaseUrl(selected.value) || undefined).then((html) => {
     if (seq === renderSeq) renderedContent.value = html
   })
 })
@@ -841,7 +856,7 @@ function loadItemThumbs() {
     if (itemThumbs.value[item.id]) continue
     const src = firstImageSrc(item)
     if (!src) continue
-    const base = item.link || feedById(item.feed_id)?.link || undefined
+    const base = itemBaseUrl(item) || undefined
     void imageProxyUrl(src, base).then((url) => {
       if (url) itemThumbs.value = { ...itemThumbs.value, [item.id]: url }
     })
@@ -1821,7 +1836,7 @@ onBeforeUnmount(() => {
 .folder-feeds { padding-left: 14px; }
 .feed-wrap { position: relative; }
 .feed-ico { width: 18px; height: 18px; display: inline-grid; place-items: center; flex-shrink: 0; color: var(--muted); }
-.feed-ico img { width: 17px; height: 17px; border-radius: 4px; object-fit: contain; background: #fff; }
+.feed-ico img { width: 17px; height: 17px; border-radius: 4px; object-fit: contain; }
 .feed-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .feed-row:not(.unread) .feed-name { color: var(--muted); font-weight: 400; }
 .error-dot { display: inline-flex; color: var(--warning); flex-shrink: 0; }
@@ -1894,7 +1909,7 @@ onBeforeUnmount(() => {
 .reader-title a:hover { color: var(--accent); }
 .reader-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 20px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
 .reader-feed { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--accent); }
-.reader-feed img { width: 14px; height: 14px; border-radius: 3px; object-fit: contain; background: #fff; }
+.reader-feed img { width: 14px; height: 14px; border-radius: 3px; object-fit: contain; }
 .toolbar-spacer { flex: 1; }
 .open-original { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); text-decoration: none; font-size: 12px; font-weight: 600; padding: 4px 6px; }
 .open-original:hover { text-decoration: underline; }
