@@ -2,6 +2,8 @@
 
 RSS reader for OpenCloud. Integrated with the OpenCloud web extension `web/`.
 
+![Screenshot](picture.png)
+
 ## Components
 
 - `cmd/ocrss` and `src/` — Go backend, feed parser, fetcher, readability, sanitizer, worker and MySQL storage from yarrss.
