@@ -18,19 +18,14 @@
       </div>
 
       <nav class="rss-nav">
-        <button class="nav-row" :class="{ active: selection.kind === 'all' }" @click="chooseSelection({ kind: 'all' })">
-          <span class="nav-ico"><Inbox :size="16" /></span>
-          <span class="nav-label">All articles</span>
+        <button class="nav-tab" :class="{ active: selection.kind === 'all' }" title="All articles" aria-label="All articles" @click="chooseSelection({ kind: 'all' })">
+          <Inbox :size="17" />
         </button>
-        <button class="nav-row" :class="{ active: selection.kind === 'unread' }" @click="chooseSelection({ kind: 'unread' })">
-          <span class="nav-ico"><CircleDot :size="16" /></span>
-          <span class="nav-label">Unread</span>
-          <span v-if="totalUnread" class="count-pill">{{ totalUnread }}</span>
+        <button class="nav-tab" :class="{ active: selection.kind === 'unread' }" title="Unread" aria-label="Unread" @click="chooseSelection({ kind: 'unread' })">
+          <CircleDot :size="17" />
         </button>
-        <button class="nav-row" :class="{ active: selection.kind === 'starred' }" @click="chooseSelection({ kind: 'starred' })">
-          <span class="nav-ico"><Star :size="16" /></span>
-          <span class="nav-label">Starred</span>
-          <span v-if="totalStarred" class="count-pill muted">{{ totalStarred }}</span>
+        <button class="nav-tab" :class="{ active: selection.kind === 'starred' }" title="Starred" aria-label="Starred" @click="chooseSelection({ kind: 'starred' })">
+          <Star :size="17" />
         </button>
       </nav>
 
@@ -139,7 +134,6 @@
 
       <div class="rss-sidebar-bottom">
         <button class="quiet-action" @click.stop="openSettings"><Settings :size="15" /> RSS settings</button>
-        <button class="quiet-action" @click.stop="openShortcuts"><Keyboard :size="15" /> Keyboard shortcuts</button>
         <input ref="fileInput" type="file" accept=".opml,.xml,text/xml,text/x-opml" class="hidden-input" @change="onImportFile" />
       </div>
     </aside>
@@ -229,10 +223,7 @@
           </div>
           <article v-else class="reader-article" :class="'view-' + settings.item_view_mode">
             <header class="reader-head">
-              <h1 class="reader-title">
-                <a v-if="safeLink(selected.link)" :href="safeLink(selected.link)" target="_blank" rel="noopener noreferrer">{{ selected.title || '(untitled)' }}</a>
-                <span v-else>{{ selected.title || '(untitled)' }}</span>
-              </h1>
+              <h1 class="reader-title">{{ selected.title || '(untitled)' }}</h1>
               <button class="icon-btn" title="Previous article" :disabled="!hasPrev" @click="navigate(-1)"><ChevronLeft :size="18" /></button>
               <button class="icon-btn" title="Next article" :disabled="!hasNext" @click="navigate(1)"><ChevronRight :size="18" /></button>
             </header>
@@ -2027,7 +2018,10 @@ onBeforeUnmount(() => {
 .add-feed-btn:hover { filter: brightness(1.06); }
 .rss-section-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 12px 4px 14px; text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
 .section-actions { display: flex; gap: 2px; }
-.rss-nav { padding: 0 8px 4px; display: flex; flex-direction: column; gap: 1px; }
+.rss-nav { padding: 0 10px 8px; display: flex; gap: 4px; }
+.nav-tab { flex: 1; height: 34px; border: 0; background: transparent; border-radius: 8px; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.nav-tab:hover { background: var(--hover); color: var(--text); }
+.nav-tab.active { background: var(--accent-soft); color: var(--accent-soft-text); }
 .nav-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; border: 0; background: transparent; width: 100%; text-align: left; min-height: 32px; color: var(--text); position: relative; cursor: pointer; }
 .nav-row:hover { background: var(--hover); }
 .nav-row.active { background: var(--accent-soft); color: var(--accent-soft-text); font-weight: 600; }
@@ -2119,8 +2113,6 @@ onBeforeUnmount(() => {
 .reader-article { min-height: 100%; }
 .reader-head { display: flex; align-items: flex-start; gap: 6px; padding: 9px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); z-index: 5; }
 .reader-title { flex: 1; margin: 0; font-size: 17px; line-height: 1.35; font-weight: 600; min-width: 0; }
-.reader-title a { color: inherit; text-decoration: none; }
-.reader-title a:hover { color: var(--accent); }
 .reader-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 20px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
 .reader-feed { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--accent); }
 .reader-feed img { width: 14px; height: 14px; border-radius: 3px; object-fit: contain; }
@@ -2263,7 +2255,7 @@ onBeforeUnmount(() => {
 .rss-app .check-row { font-size: 13px; }
 .rss-app .settings-grid { gap: 12px; }
 .rss-app .rss-sidebar { width: var(--sidebar-width, 310px); flex-basis: var(--sidebar-width, 310px); }
-.rss-app .rss-nav { padding: 0 10px 6px; gap: 2px; }
+.rss-app .rss-nav { padding: 0 10px 8px; gap: 4px; }
 .rss-app .rss-tree { padding: 4px 10px; }
 .rss-app .list-title-row { padding-top: 2px; }
 
