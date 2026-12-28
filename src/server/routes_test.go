@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -30,7 +31,15 @@ func testServer() *Server {
 	return server
 }
 
+func requireBundle(t *testing.T) {
+	t.Helper()
+	if _, err := fs.Stat(assets.StaticFS(), "bundle.js"); err != nil {
+		t.Skip("embedded UI bundle is not generated in this checkout")
+	}
+}
+
 func TestStatic(t *testing.T) {
+	requireBundle(t)
 	handler := testServer().Handler()
 	url := "/static/bundle.js"
 
@@ -43,6 +52,7 @@ func TestStatic(t *testing.T) {
 }
 
 func TestStaticWithBase(t *testing.T) {
+	requireBundle(t)
 	server := testServer()
 	server.BasePath = "/sub"
 
