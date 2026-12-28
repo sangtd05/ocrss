@@ -87,4 +87,4 @@ OCRSS_POSTGRES_TEST_IMAGE=postgres:17-alpine OCRSS_MYSQL_TEST_IMAGE=mysql:8.4 go
 
 ## License
 
-MIT. Backend code originates from yarrss/yarr; original copyright and MIT license retained in `LICENSE`. Readability code is Apache-2.0, see `src/content/readability/LICENSE`.
+Apache-2.0. See `LICENSE`. Backend code originates from yarrss/yarr; original copyright and MIT license retained in `LICENSE-MIT`. Readability code is Apache-2.0, see `src/content/readability/LICENSE`.
