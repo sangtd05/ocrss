@@ -55,6 +55,11 @@ export interface StatusResponse {
   stats: FeedStat[] | null
 }
 
+export interface StorageResponse {
+  items: number
+  bytes: number
+}
+
 export interface ItemListResponse {
   list: Item[]
   has_more: boolean
@@ -190,6 +195,7 @@ export function useRssApi() {
       return http.get(`${API}/image`, { params: { url, ref }, responseType: 'blob' }).then((res) => res.data as Blob)
     },
     status: (): Promise<StatusResponse> => get('/status'),
+    storage: (): Promise<StorageResponse> => get('/storage'),
     crawl: (url: string): Promise<{ content: string }> => {
       return http.get('/news/page', { params: { url } }).then((res) => res.data as { content: string })
     },

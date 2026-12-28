@@ -162,6 +162,11 @@ type FeedStat struct {
 	StarredCount int64 `json:"starred"`
 }
 
+type StorageStat struct {
+	Items int64 `json:"items"`
+	Bytes int64 `json:"bytes"`
+}
+
 type Settings struct {
 	Filter          string  `json:"filter"`
 	Feed            string  `json:"feed"`

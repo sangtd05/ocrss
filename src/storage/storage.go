@@ -34,6 +34,7 @@ type Storage interface {
 	UpdateItem(id int64, params model.UpdateItemParams) bool
 	UpdateSettings(params model.UpdateSettingsParams) bool
 	WeeklyItemCounts(since time.Time) map[int64]int
+	StorageSize() model.StorageStat
 }
 
 func New(path string) (Storage, error) {

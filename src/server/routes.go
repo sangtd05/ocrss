@@ -78,6 +78,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/fever/", s.handleFever)
 	mux.HandleFunc("/manifest.json", s.handleManifest)
 	mux.HandleFunc("/api/status", secure(s.handleStatus))
+	mux.HandleFunc("/api/storage", secure(s.handleStorage))
 	mux.HandleFunc("/api/folders", secure(s.handleFolderList))
 	mux.HandleFunc("/api/folders/{id}", secure(s.handleFolder))
 	mux.HandleFunc("/api/feeds", secure(s.handleFeedList))
@@ -164,6 +165,10 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"refresh": s.Scheduler != nil,
 		"stats":   s.db(r).FeedStats(),
 	})
+}
+
+func (s *Server) handleStorage(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.db(r).StorageSize())
 }
 
 func (s *Server) handleFolderList(w http.ResponseWriter, r *http.Request) {

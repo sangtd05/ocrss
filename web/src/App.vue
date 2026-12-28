@@ -428,6 +428,9 @@
               </label>
             </div>
             <div class="field-hint">Old non-starred articles beyond the count and age limits are removed at the next refresh.</div>
+            <div v-if="storageUsage" class="storage-usage">
+              Storage used: <strong>{{ storageUsage.items }} articles · {{ formatBytes(storageUsage.bytes) }}</strong>
+            </div>
 
             <div class="settings-group-title">Subscriptions</div>
             <div class="settings-actions-row">
@@ -448,11 +451,11 @@
               Quiet feeds are checked less often (up to 24h).
             </p>
             <div class="plan-list">
-              <div v-for="p in refreshPlan.feeds || []" :key="p.feed_id" class="plan-row">
+              <div v-for="p in planFeeds" :key="p.feed_id" class="plan-row">
                 <div class="plan-title">{{ p.title }}</div>
                 <div class="plan-meta">{{ p.weekly_items }} items/week · every {{ formatInterval(p.interval_seconds) }} · next {{ formatPlanTime(p.next_refresh) }}</div>
               </div>
-              <div v-if="!(refreshPlan.feeds || []).length" class="empty-plan">No feeds yet.</div>
+              <div v-if="!planFeeds.length" class="empty-plan">No feeds yet.</div>
             </div>
           </div>
         </template>
@@ -530,6 +533,7 @@ import {
   type RefreshPlanResponse,
   type Selection,
   type Settings as RssSettings,
+  type StorageResponse,
   useRssApi
 } from './api'
 
@@ -609,6 +613,7 @@ const inputEmoji = ref('')
 const iconPreview = ref<string | null>(null)
 const refreshPlan = ref<RefreshPlanResponse | null>(null)
 const planLoading = ref(false)
+const storageUsage = ref<StorageResponse | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const dialogInputEl = ref<HTMLInputElement | null>(null)
 const searchInput = ref<HTMLInputElement | null>(null)
@@ -696,6 +701,7 @@ const dialogConfirmLabel = computed(() => {
   }
 })
 const showDialogActions = computed(() => !['plan', 'shortcuts'].includes(dialogKind.value))
+const planFeeds = computed(() => [...(refreshPlan.value?.feeds || [])].sort((a, b) => a.interval_seconds - b.interval_seconds))
 const deleteMessage = computed(() => {
   if (dialogFeed.value) return `Delete feed “${dialogFeed.value.title}” and all of its articles?`
   if (dialogFolder.value) return `Delete folder “${dialogFolder.value.title}”? Feeds in it stay subscribed without a folder.`
@@ -1022,6 +1028,14 @@ function formatInterval(seconds: number): string {
 function formatPlanTime(unix: number): string {
   if (!unix) return 'soon'
   return new Date(unix * 1000).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+function formatBytes(bytes: number): string {
+  if (!bytes) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let n = bytes
+  let i = 0
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++ }
+  return `${n >= 100 || i === 0 ? Math.round(n) : n.toFixed(1)} ${units[i]}`
 }
 
 async function loadSettings() {
@@ -1608,6 +1622,9 @@ function openSettings() {
   settingsForm.value = { ...settings.value }
   dialogError.value = ''
   dialogBusy.value = false
+  api.storage()
+    .then((res) => { storageUsage.value = res })
+    .catch(() => { storageUsage.value = null })
 }
 function openRefreshPlan() {
   dialogKind.value = 'plan'
@@ -2252,6 +2269,8 @@ onBeforeUnmount(() => {
 .rss-app .settings-group-title { margin-top: 10px; padding-bottom: 5px; }
 .rss-app .field-block { font-size: 13px; gap: 4px; }
 .rss-app .field-hint { font-size: 12px; line-height: 1.5; }
+.rss-app .storage-usage { font-size: 12.5px; color: var(--text); margin-top: 6px; }
+.rss-app .storage-usage strong { font-weight: 600; }
 .rss-app .check-row { font-size: 13px; }
 .rss-app .settings-grid { gap: 12px; }
 .rss-app .rss-sidebar { width: var(--sidebar-width, 310px); flex-basis: var(--sidebar-width, 310px); }
