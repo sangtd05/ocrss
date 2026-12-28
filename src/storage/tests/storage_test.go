@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"testing"
@@ -61,10 +62,10 @@ func containerRuntime() (string, error) {
 func startPostgresServer(image string) (*dbServer, func(), error) {
 	dbUser := "testuser"
 	dbPass := "password"
-	dbName := "yarrsstest"
+	dbName := "ocrsstest"
 
 	testHash := sha256.Sum256([]byte("postgres"))
-	containerName := fmt.Sprintf("yarrss-test-pg-%x-%d", testHash[:8], time.Now().UnixNano())
+	containerName := fmt.Sprintf("ocrss-test-pg-%x-%d", testHash[:8], time.Now().UnixNano())
 	runtime, err := containerRuntime()
 	if err != nil {
 		return nil, nil, err
@@ -128,11 +129,11 @@ func startPostgresServer(image string) (*dbServer, func(), error) {
 func startMysqlServer(image string) (*dbServer, func(), error) {
 	dbUser := "testuser"
 	dbPass := "password"
-	dbName := "yarrsstest"
+	dbName := "ocrsstest"
 	dbRootPass := "rootpassword"
 
 	testHash := sha256.Sum256([]byte("mysql"))
-	containerName := fmt.Sprintf("yarrss-test-mysql-%x-%d", testHash[:8], time.Now().UnixNano())
+	containerName := fmt.Sprintf("ocrss-test-mysql-%x-%d", testHash[:8], time.Now().UnixNano())
 	runtime, err := containerRuntime()
 	if err != nil {
 		return nil, nil, err
@@ -203,7 +204,7 @@ func stopContainer(runtime, name string) {
 
 func initServers() error {
 	serverOnce.Do(func() {
-		if pgImage := os.Getenv("YARRSS_POSTGRES_TEST_IMAGE"); pgImage != "" {
+		if pgImage := os.Getenv("OCRSS_POSTGRES_TEST_IMAGE"); pgImage != "" {
 			server, cleanup, err := startPostgresServer(pgImage)
 			if err != nil {
 				serverErr = err
@@ -212,7 +213,7 @@ func initServers() error {
 			pgServer = server
 			serverCleans = append(serverCleans, cleanup)
 		}
-		if mysqlImage := os.Getenv("YARRSS_MYSQL_TEST_IMAGE"); mysqlImage != "" {
+		if mysqlImage := os.Getenv("OCRSS_MYSQL_TEST_IMAGE"); mysqlImage != "" {
 			server, cleanup, err := startMysqlServer(mysqlImage)
 			if err != nil {
 				serverErr = err
@@ -227,7 +228,7 @@ func initServers() error {
 
 func testDatabaseName(t *testing.T) string {
 	hash := sha256.Sum256([]byte(t.Name()))
-	return fmt.Sprintf("yarrss_%x", hash[:8])
+	return fmt.Sprintf("ocrss_%x", hash[:8])
 }
 
 func dbtest(t *testing.T, testcase func(t *testing.T, db storage.Storage)) {
@@ -236,11 +237,11 @@ func dbtest(t *testing.T, testcase func(t *testing.T, db storage.Storage)) {
 		t.Fatalf("failed to start database containers: %v", err)
 	}
 	if !testing.Short() && (pgServer == nil || mysqlServer == nil) {
-		t.Fatalf("YARRSS_POSTGRES_TEST_IMAGE and YARRSS_MYSQL_TEST_IMAGE must be set; use -short to skip docker tests")
+		t.Fatalf("OCRSS_POSTGRES_TEST_IMAGE and OCRSS_MYSQL_TEST_IMAGE must be set; use -short to skip docker tests")
 	}
 
 	testurls := map[string]string{
-		"sqlite": ":memory:",
+		"sqlite": filepath.Join(t.TempDir(), "test.db"),
 	}
 	if pgServer != nil {
 		name := testDatabaseName(t)
@@ -264,6 +265,40 @@ func dbtest(t *testing.T, testcase func(t *testing.T, db storage.Storage)) {
 		}
 		t.Run(testname, func(t *testing.T) {
 			testcase(t, db)
+		})
+	}
+}
+
+func multitest(t *testing.T, testcase func(t *testing.T, url string)) {
+	t.Parallel()
+	if err := initServers(); err != nil {
+		t.Fatalf("failed to start database containers: %v", err)
+	}
+	if !testing.Short() && (pgServer == nil || mysqlServer == nil) {
+		t.Fatalf("OCRSS_POSTGRES_TEST_IMAGE and OCRSS_MYSQL_TEST_IMAGE must be set; use -short to skip docker tests")
+	}
+
+	testurls := map[string]string{
+		"sqlite": "sqlite://" + filepath.Join(t.TempDir(), "data"),
+	}
+	if pgServer != nil {
+		name := testDatabaseName(t)
+		if err := pgServer.createDatabase(name); err != nil {
+			t.Fatalf("failed to create postgres database: %v", err)
+		}
+		testurls["postgres"] = pgServer.urlForDatabase(name)
+	}
+	if mysqlServer != nil {
+		name := testDatabaseName(t)
+		if err := mysqlServer.createDatabase(name); err != nil {
+			t.Fatalf("failed to create mysql database: %v", err)
+		}
+		testurls["mysql"] = mysqlServer.urlForDatabase(name)
+	}
+
+	for testname, url := range testurls {
+		t.Run(testname, func(t *testing.T) {
+			testcase(t, url)
 		})
 	}
 }

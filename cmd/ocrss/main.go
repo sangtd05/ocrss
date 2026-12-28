@@ -57,7 +57,7 @@ func main() {
 	flag.CommandLine.SetOutput(os.Stdout)
 	flag.StringVar(&addr, "addr", opt("OCRSS_ADDR", "0.0.0.0:8096"), "listen address (env: OCRSS_ADDR)")
 	flag.StringVar(&basepath, "base", opt("OCRSS_BASE", "/news"), "url path prefix (env: OCRSS_BASE)")
-	flag.StringVar(&db, "db", opt("OCRSS_DB", ""), "MySQL URL, e.g. mysql://user:pass@host:3306/db (env: OCRSS_DB)")
+	flag.StringVar(&db, "db", opt("OCRSS_DB", ""), "database URL: mysql://..., postgres://... or sqlite:///dir (env: OCRSS_DB)")
 	flag.StringVar(&logfile, "log-file", opt("OCRSS_LOGFILE", ""), "log file path, defaults to stdout (env: OCRSS_LOGFILE)")
 	flag.StringVar(&clientTimeout, "client-timeout", opt("OCRSS_CLIENT_TIMEOUT", "30s"), "HTTP timeout for feed and page fetches (env: OCRSS_CLIENT_TIMEOUT)")
 	flag.BoolVar(&ver, "version", false, "print version and exit")
@@ -81,7 +81,7 @@ func main() {
 	}
 
 	if db == "" {
-		log.Fatal("OCRSS_DB is required (mysql://user:password@host:3306/database)")
+		log.Fatal("OCRSS_DB is required: mysql://user:pass@host:3306/db, postgres://user:pass@host:5432/db, or sqlite:///dir")
 	}
 	log.Printf("using db %s", redactDB(db))
 

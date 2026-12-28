@@ -102,6 +102,40 @@ func NewWithRaw(raw *sql.DB, prefix string) *MySQLStorage {
 	return &MySQLStorage{db: newPrefixDB(raw, prefix)}
 }
 
+func EnsureRegistry(raw *sql.DB) error {
+	_, err := raw.Exec(`create table if not exists ocrss_users (
+		user_key varchar(191) not null primary key,
+		prefix varchar(64) not null unique,
+		created_at datetime(6) not null
+	) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci`)
+	return err
+}
+
+func RegisterUser(raw *sql.DB, userKey, prefix string) error {
+	_, err := raw.Exec(
+		`insert ignore into ocrss_users (user_key, prefix, created_at) values (?, ?, utc_timestamp(6))`,
+		userKey, prefix,
+	)
+	return err
+}
+
+func UserKeys(raw *sql.DB) ([]string, error) {
+	rows, err := raw.Query(`select user_key from ocrss_users order by created_at, user_key`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var keys []string
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			return nil, err
+		}
+		keys = append(keys, key)
+	}
+	return keys, rows.Err()
+}
+
 func EnsureUserSchema(raw *sql.DB, prefix string) error {
 	if prefix == "" {
 		return fmt.Errorf("user schema prefix is required")

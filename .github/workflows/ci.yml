@@ -18,6 +18,12 @@ jobs:
         with:
           go-version-file: go.mod
       - run: CGO_ENABLED=0 go build ./cmd/ocrss
+      - run: go vet ./...
+      - run: go test -short ./...
+      - run: go test -count=1 ./src/storage/tests/
+        env:
+          OCRSS_POSTGRES_TEST_IMAGE: postgres:17-alpine
+          OCRSS_MYSQL_TEST_IMAGE: mysql:8.4
 
   web:
     runs-on: ubuntu-latest

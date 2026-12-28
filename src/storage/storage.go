@@ -7,6 +7,8 @@ import (
 
 	"github.com/sangtd05/ocrss/src/storage/model"
 	"github.com/sangtd05/ocrss/src/storage/mysql"
+	"github.com/sangtd05/ocrss/src/storage/postgres"
+	"github.com/sangtd05/ocrss/src/storage/sqlite"
 )
 
 type Storage interface {
@@ -38,8 +40,15 @@ type Storage interface {
 }
 
 func New(path string) (Storage, error) {
+	if strings.HasPrefix(path, "postgres://") || strings.HasPrefix(path, "postgresql://") {
+		return postgres.New(path)
+	}
 	if strings.HasPrefix(path, "mysql://") || strings.HasPrefix(path, "mariadb://") {
 		return mysql.New(path)
 	}
-	return nil, fmt.Errorf("unsupported database url: only mysql:// is supported")
+	path = strings.TrimPrefix(path, "sqlite://")
+	if path == "" {
+		return nil, fmt.Errorf("unsupported database url: use mysql://, postgres:// or sqlite://")
+	}
+	return sqlite.New(path)
 }
