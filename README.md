@@ -6,8 +6,8 @@ RSS reader for OpenCloud. Integrated with the OpenCloud web extension `web/`.
 
 ## Components
 
-- `cmd/ocrss` and `src/` — Go backend, feed parser, fetcher, readability, sanitizer, worker and storage (MySQL, PostgreSQL, SQLite) from yarrss.
-- `web/` — Vue 3 extension for OpenCloud, installed as the `rss` web app.
+- `cmd/ocrss` and `src/` — Go backend (JSON API only, no embedded web UI), feed parser, fetcher, readability, sanitizer, worker and storage (MySQL, PostgreSQL, SQLite) from yarrss.
+- `web/` — Vue 3 extension for OpenCloud, installed as the `rss` web app; this is the only UI.
 - `deploy/Dockerfile` — multi-stage container image, published to `ghcr.io/sangtd05/ocrss`.
 
 ## Backend features

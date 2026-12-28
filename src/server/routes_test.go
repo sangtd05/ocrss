@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -15,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sangtd05/ocrss/src/assets"
 	"github.com/sangtd05/ocrss/src/storage"
 	"github.com/sangtd05/ocrss/src/storage/model"
 )
@@ -24,135 +22,9 @@ func testServer() *Server {
 	db, _ := storage.New(":memory:")
 
 	server := NewServer("127.0.0.1:8000")
-	server.StaticFS = assets.StaticFS()
-	server.Template = assets.Templates()
 	server.Storage = NewLocalStorage(db)
 
 	return server
-}
-
-func requireBundle(t *testing.T) {
-	t.Helper()
-	if _, err := fs.Stat(assets.StaticFS(), "bundle.js"); err != nil {
-		t.Skip("embedded UI bundle is not generated in this checkout")
-	}
-}
-
-func TestStatic(t *testing.T) {
-	requireBundle(t)
-	handler := testServer().Handler()
-	url := "/static/bundle.js"
-
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("GET", url, nil)
-	handler.ServeHTTP(recorder, request)
-	if recorder.Result().StatusCode != 200 {
-		t.FailNow()
-	}
-}
-
-func TestStaticWithBase(t *testing.T) {
-	requireBundle(t)
-	server := testServer()
-	server.BasePath = "/sub"
-
-	handler := server.Handler()
-	url := "/sub/static/bundle.js"
-
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("GET", url, nil)
-	handler.ServeHTTP(recorder, request)
-	if recorder.Result().StatusCode != 200 {
-		t.FailNow()
-	}
-}
-
-func TestStaticBanTemplates(t *testing.T) {
-	server := testServer()
-	handler := server.Handler()
-	url := "/static/login.html"
-
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("GET", url, nil)
-	handler.ServeHTTP(recorder, request)
-	if recorder.Result().StatusCode != 404 {
-		t.FailNow()
-	}
-}
-
-func TestIndexGzipped(t *testing.T) {
-	log.SetOutput(io.Discard)
-	log.SetOutput(os.Stderr)
-	handler := testServer().Handler()
-	url := "/"
-
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("GET", url, nil)
-	request.Header.Set("accept-encoding", "gzip")
-	handler.ServeHTTP(recorder, request)
-	response := recorder.Result()
-	if response.StatusCode != 200 {
-		t.FailNow()
-	}
-	if response.Header.Get("content-encoding") != "gzip" {
-		t.Errorf("invalid content-encoding header: %#v", response.Header.Get("content-encoding"))
-	}
-	if response.Header.Get("content-type") != "text/html" {
-		t.Errorf("invalid content-type header: %#v", response.Header.Get("content-type"))
-	}
-}
-
-func TestIndexSettingsWhenUnauthenticated(t *testing.T) {
-	server := testServer()
-	db := server.Storage.(*localStorage).storage
-	db.UpdateSettings(model.UpdateSettingsParams{
-		Language:      new("fr"),
-		ThemeName:     new("night"),
-		RefreshRate:   new(int64(15)),
-		FeedListWidth: new(400),
-	})
-	server.Auth = NewLocalAuthProvider("u", "p", "")
-
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("GET", "/", nil)
-	server.Handler().ServeHTTP(recorder, request)
-	body := recorder.Body.String()
-
-	if !strings.Contains(body, `"language":"fr"`) {
-		t.Error("expected language to be preserved")
-	}
-	if !strings.Contains(body, `"theme_name":"night"`) {
-		t.Error("expected theme_name to be preserved")
-	}
-	if strings.Contains(body, `"refresh_rate":15`) {
-		t.Error("expected refresh_rate to be hidden")
-	}
-	if strings.Contains(body, `"feed_list_width":400`) {
-		t.Error("expected feed_list_width to be hidden")
-	}
-}
-
-func TestIndexSettingsWhenAuthenticated(t *testing.T) {
-	server := testServer()
-	db := server.Storage.(*localStorage).storage
-	db.UpdateSettings(model.UpdateSettingsParams{
-		Language:      new("fr"),
-		ThemeName:     new("night"),
-		RefreshRate:   new(int64(15)),
-		FeedListWidth: new(400),
-	})
-
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("GET", "/", nil)
-	server.Handler().ServeHTTP(recorder, request)
-	body := recorder.Body.String()
-
-	if !strings.Contains(body, `"refresh_rate":15`) {
-		t.Error("expected refresh_rate to be exposed")
-	}
-	if !strings.Contains(body, `"feed_list_width":400`) {
-		t.Error("expected feed_list_width to be exposed")
-	}
 }
 
 type fakeIngestor struct {

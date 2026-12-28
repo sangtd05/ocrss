@@ -2,9 +2,7 @@ package server
 
 import (
 	"context"
-	"html/template"
 	"io"
-	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -46,9 +44,6 @@ type Server struct {
 	Scheduler FeedScheduler
 	Auth      AuthProvider
 	Ingestor  FeedIngestor
-
-	StaticFS fs.FS
-	Template *template.Template
 
 	crawlClient *http.Client
 

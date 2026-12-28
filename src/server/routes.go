@@ -4,7 +4,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"html/template"
 	"io"
 	"log"
 	"net/http"
@@ -53,17 +52,7 @@ func writeJSON(w http.ResponseWriter, status int, data any) {
 	}
 }
 
-func writeHTML(w http.ResponseWriter, status int, tmpl *template.Template, data any) {
-	w.Header().Set("Content-Type", "text/html")
-	w.WriteHeader(status)
-	if err := tmpl.Execute(w, data); err != nil {
-		log.Println("failed to write HTML:", err)
-	}
-}
-
 func (s *Server) Handler() http.Handler {
-	staticFS := http.FileServer(http.FS(s.StaticFS))
-
 	secure := func(next http.HandlerFunc) http.HandlerFunc {
 		if s.Auth == nil {
 			return next
@@ -72,11 +61,7 @@ func (s *Server) Handler() http.Handler {
 	}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/{$}", s.handleIndex)
-	mux.HandleFunc("/login", s.handleLogin)
-	mux.HandleFunc("/static/{path...}", http.StripPrefix("/static/", staticFS).ServeHTTP)
 	mux.HandleFunc("/fever/", s.handleFever)
-	mux.HandleFunc("/manifest.json", s.handleManifest)
 	mux.HandleFunc("/api/status", secure(s.handleStatus))
 	mux.HandleFunc("/api/storage", secure(s.handleStorage))
 	mux.HandleFunc("/api/folders", secure(s.handleFolderList))
@@ -94,7 +79,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/opml/export", secure(s.handleOPMLExport))
 	mux.HandleFunc("/page", secure(s.handlePageCrawl))
 	mux.HandleFunc("/api/image", secure(s.handleImage))
-	mux.HandleFunc("/logout", secure(s.handleLogout))
 
 	handler := middleware.Base(mux, s.BasePath)
 	if _, ok := s.Storage.(*multiStorage); ok {
@@ -109,50 +93,6 @@ func (s *Server) Handler() http.Handler {
 	}
 
 	return middleware.Gzip(handler)
-}
-
-func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
-	isAuthenticated := false
-	requiresAuth := false
-	if s.Auth == nil {
-		isAuthenticated = true
-	} else {
-		requiresAuth = true
-		isAuthenticated = s.Auth.IsAuthenticated(r)
-	}
-
-	settings := s.db(r).GetSettings()
-	if !isAuthenticated {
-		settings = model.Settings{
-			Language:  settings.Language,
-			ThemeName: settings.ThemeName,
-		}
-	}
-
-	writeHTML(w, http.StatusOK, s.Template.Lookup("index.html"), map[string]any{
-		"settings":      settings.Map(),
-		"authenticated": isAuthenticated,
-		"requiresAuth":  requiresAuth,
-		"version":       s.Version,
-	})
-}
-
-func (s *Server) handleManifest(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{
-		"$schema":     "https://json.schemastore.org/web-manifest-combined.json",
-		"name":        "yarrss!",
-		"short_name":  "yarrss",
-		"description": "yet another rss reader",
-		"display":     "standalone",
-		"start_url":   "/" + strings.TrimPrefix(s.BasePath, "/"),
-		"icons": []map[string]any{
-			{
-				"src":   s.BasePath + "/static/favicon.png",
-				"sizes": "64x64",
-				"type":  "image/png",
-			},
-		},
-	})
 }
 
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
@@ -641,25 +581,4 @@ func (s *Server) handlePageCrawl(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{
 		"content": content,
 	})
-}
-
-func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodPost:
-		username := r.FormValue("username")
-		password := r.FormValue("password")
-		if s.Auth == nil || !s.Auth.Authenticate(w, username, password) {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-	default:
-		w.WriteHeader(http.StatusMethodNotAllowed)
-	}
-}
-
-func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
-	if s.Auth != nil {
-		s.Auth.Logout(w)
-	}
-	w.WriteHeader(http.StatusNoContent)
 }

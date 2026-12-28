@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sangtd05/ocrss/src/assets"
 	"github.com/sangtd05/ocrss/src/client"
 	"github.com/sangtd05/ocrss/src/platform"
 	"github.com/sangtd05/ocrss/src/server"
@@ -109,8 +108,6 @@ func main() {
 
 	srv := server.NewServer(addr)
 	srv.Version = Version
-	srv.StaticFS = assets.StaticFS()
-	srv.Template = assets.Templates()
 	if basepath != "" {
 		srv.BasePath = "/" + strings.Trim(basepath, "/")
 	}
